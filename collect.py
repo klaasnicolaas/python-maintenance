@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from registry import enrich
+from release_audit import audit_package
 
 OWNER = "klaasnicolaas"
 TEMPLATE = "pypackage-template"
@@ -421,6 +422,8 @@ def build():
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         packs = list(pool.map(package, repositories(names)))
     enrich(packs, CACHE, OWNER)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda p: audit_package(p, gh, OWNER), packs))
     measured = sum(p["cov"] is not None for p in packs)
     print(f"{len(packs)} packages, {measured} measurements, {len(epics)} epics")
     if not measured:

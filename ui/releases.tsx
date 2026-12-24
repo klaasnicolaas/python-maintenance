@@ -1,9 +1,10 @@
 import {
-  FileCode2,
-  FilePenLine,
+  CircleCheck,
+  CircleX,
   GitCommitHorizontal,
-  GitPullRequest,
   LockKeyhole,
+  ScanSearch,
+  Wrench,
 } from "lucide-react";
 import { useState } from "react";
 import { classify, filters, type Report, reportSchema } from "../src/releases";
@@ -51,6 +52,27 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
           {diff.partial && "Partial comparison."}
         </p>
       ) : null}
+      {p.audit && diff.state === "ahead" && (
+        <div className="space-y-1 text-sm wrap-anywhere">
+          <p className="font-semibold">PyPI wheel → default branch</p>
+          <p>
+            Python · {p.audit.python ?? "Unknown"} → {p.py}
+          </p>
+          <p>Package files · {p.audit.files.join(", ") || "Identical"}</p>
+          {p.audit.removed.map((dep) => (
+            <div key={dep}>
+              <span className="text-muted-foreground">Published · </span>
+              <code>{dep}</code>
+            </div>
+          ))}
+          {p.audit.added.map((dep) => (
+            <div key={dep}>
+              <span className="text-muted-foreground">Branch · </span>
+              <code>{dep}</code>
+            </div>
+          ))}
+        </div>
+      )}
       {diff.commits.length > 0 && (
         <div className="space-y-1">
           <p className="font-semibold">Unreleased commits</p>
@@ -90,10 +112,10 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
   );
 }
 const cards = [
-  ["source", FileCode2],
-  ["ahead", GitCommitHorizontal],
-  ["pr", GitPullRequest],
-  ["draft", FilePenLine],
+  ["recommended", CircleCheck],
+  ["blocked", CircleX],
+  ["review", ScanSearch],
+  ["maintenance", Wrench],
 ] as const;
 export function Releases() {
   const { A } = useFleet();
@@ -101,8 +123,7 @@ export function Releases() {
   const [report, setReport] = useState<Report>();
   const [error, setError] = useState(false);
   const rows = A.map((p) => classify(p, report)).sort(
-    (a, b) =>
-      Number(b.flags.source) - Number(a.flags.source) || a.p.n.localeCompare(b.p.n),
+    (a, b) => a.priority - b.priority || a.p.n.localeCompare(b.p.n),
   );
   const selected = state.release ?? "all";
   const visible = rows.filter(
@@ -167,8 +188,15 @@ export function Releases() {
               return (
                 <AccordionItem key={p.n} value={p.n}>
                   <AccordionTrigger className="items-center gap-2 hover:no-underline">
-                    <span className="grid flex-1 min-w-0 items-center grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
-                      <span className="font-semibold wrap-anywhere">{p.n}</span>
+                    <span className="grid flex-1 min-w-0 items-center grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 sm:grid-cols-[2fr_1fr_auto_1fr]">
+                      <span className="font-semibold wrap-anywhere">
+                        <span>{p.n}</span>
+                        {row.reason && (
+                          <span className="hidden sm:block text-xs font-normal text-muted-foreground">
+                            {row.reason}
+                          </span>
+                        )}
+                      </span>
                       <span className="max-sm:row-start-2 text-muted-foreground font-normal wrap-anywhere text-xs sm:text-sm">
                         {p.release || "—"}
                         {p.date && (
@@ -182,15 +210,15 @@ export function Releases() {
                           {count == null ? "—" : fmt(count)}
                         </Stat>
                       </span>
-                      <span className="flex flex-wrap gap-1 max-sm:max-w-32 max-sm:justify-end">
+                      <span className="flex flex-wrap gap-1 max-sm:max-w-32 justify-end">
                         <Badge
                           variant="secondary"
                           className={
-                            flags.unknown
+                            flags.review
                               ? "warning"
-                              : flags.source
-                                ? "brand"
-                                : flags.identical
+                              : flags.blocked
+                                ? "text-destructive"
+                                : flags.recommended
                                   ? "success"
                                   : ""
                           }
@@ -205,6 +233,11 @@ export function Releases() {
                           </Badge>
                         )}
                       </span>
+                      {row.reason && (
+                        <span className="col-span-2 text-xs text-muted-foreground font-normal sm:hidden">
+                          {row.reason}
+                        </span>
+                      )}
                     </span>
                   </AccordionTrigger>
                   <AccordionContent>

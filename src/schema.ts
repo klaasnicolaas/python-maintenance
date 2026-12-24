@@ -49,6 +49,17 @@ const pack = z.object({
   stars: num,
   issues: num,
   release: str,
+  audit: z
+    .object({
+      files: strings,
+      removed: strings,
+      added: strings,
+      python: str.nullable(),
+      status: z.enum(["recommended", "blocked", "review", "maintenance"]).optional(),
+      reason: str.optional(),
+    })
+    .optional()
+    .catch(undefined),
   comparison: z.object({
     base: str.nullable(),
     head: str,
