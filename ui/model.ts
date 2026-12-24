@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { buildQueue } from "../src/actions";
+import { assess, healthLabels } from "../src/health";
 import { type Commit, type Pack, type Snapshot, snapshot } from "../src/schema";
 
 const gh = "https://github.com/klaasnicolaas",
@@ -39,6 +40,8 @@ const hist = (p: Pack, num = 40) =>
 
 const filterNames = {
   all: "All packages",
+  attention: "Health · Attention or review",
+  incomplete: "Health · Unknown or pending",
   pr: "Open PRs",
   cov: "Coverage below 100%",
   ci: "Past CI failures",
@@ -91,8 +94,9 @@ function makeModel(data: Snapshot) {
   const passed = A.filter((p) => p.cov != null && p.cov >= p.min).length;
   const issues =
     A.filter((p) => p.findings.length).length + Number(data.templateFindings.length > 0);
+  const health = Object.fromEntries(A.map((p) => [p.n, assess(p, data, gh)]));
   const queue = buildQueue(data, gh);
-  const healthy = queue.length === 0;
+  const healthy = queue.length === 0 && A.every((p) => health[p.n].state === "healthy");
   const checkedAt = new Date(data.updated).toLocaleString("en-GB", {
     day: "numeric",
     month: "short",
@@ -134,6 +138,10 @@ function makeModel(data: Snapshot) {
       (p) =>
         ({
           all: true,
+          attention: ["fix", "review"].includes(health[p.n].state),
+          incomplete: health[p.n].signals.some(
+            (s) => s.state === "unknown" || s.state === "pending",
+          ),
           pr: p.prs.length,
           cov: p.cov != null && p.cov < 100,
           ci: p.history.some((h) => statusClass(h) === "orange"),
@@ -146,6 +154,7 @@ function makeModel(data: Snapshot) {
     const lines = [
       [
         "Package",
+        "Health",
         "Release",
         "Release date",
         "Python",
@@ -159,6 +168,7 @@ function makeModel(data: Snapshot) {
       ],
       ...items.map((p) => [
         p.n,
+        healthLabels[health[p.n].state],
         p.release,
         p.date,
         p.pin,
@@ -215,6 +225,7 @@ function makeModel(data: Snapshot) {
     passed,
     issues,
     healthy,
+    health,
     queue,
     checkedAt,
     sameCodecov,
