@@ -45,6 +45,10 @@ test("group PR blockers and keep the action URL shareable", async ({ page, reque
   await expect(page.locator("article")).toContainText(
     "Merge blocked · Changes requested · 1 unresolved thread · 1 failed workflow",
   );
+  const step = page.getByText(/Follow up on the requested changes/);
+  await expect(step).toBeHidden();
+  await page.getByRole("button", { name: "Next step · 1 check" }).click();
+  await expect(step).toBeVisible();
   await expect(page.getByRole("link", { name: /Failed Testing/ })).toHaveAttribute(
     "href",
     /actions\/runs\/12$/,

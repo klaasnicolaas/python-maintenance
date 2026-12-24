@@ -66,7 +66,7 @@ export function Distribution({ p }: { p: Pack }) {
           </div>
           <p className="text-xs text-muted-foreground">
             {stats
-              ? `Downloads from PyPI Stats · Retrieved ${stats.fetched} UTC. Known mirrors excluded. A dash means unavailable.`
+              ? `Downloads · ${stats.fetched} UTC · Mirrors excluded`
               : "Download statistics unavailable."}
           </p>
           <div className="flex flex-wrap gap-2">

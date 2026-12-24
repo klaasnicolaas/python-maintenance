@@ -173,13 +173,13 @@ function HistoryView({
         action={
           <span className="text-xs text-muted-foreground flex items-center gap-1">
             <CalendarDays className="size-4" />
-            {dt(start)} – {dt(end)}
+            {dt(start)} – {dt(end)} UTC
           </span>
         }
       >
         <p className="text-sm text-muted-foreground mb-4">
-          Latest snapshot {dt(last.date)} · {observed.length} of {points.length} days
-          recorded
+          {last.date !== end && <>Latest {dt(last.date)} · </>}
+          {observed.length} of {points.length} days recorded
         </p>
         {metric === "ci" ? (
           <div className="flex flex-wrap gap-1" aria-label="Daily CI results" role="img">
@@ -194,7 +194,7 @@ function HistoryView({
         ) : observed.length === 1 ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2 text-sm">
-              <span>First measurement in range</span>
+              <span>First snapshot</span>
               <strong>
                 {display(last, metric) === "—" ? "Unavailable" : display(last, metric)}
               </strong>
@@ -245,16 +245,31 @@ function HistoryView({
         ) : (
           <p>No measurements for this metric.</p>
         )}
-        <p className="text-sm text-muted-foreground mt-3">
-          {metric === "ci"
-            ? "Green indicates a pass, amber a failure, blue a pending run and grey an unknown or missing result. "
-            : metric === "dependencies"
-              ? "Counts include runtime, development and optional requirements. "
-              : ""}
-          {observed.length === 1
-            ? "One daily snapshot so far. Trends start with a second recorded day."
-            : "Missing measurements appear as gaps."}
-        </p>
+        {metric === "ci" && (
+          <div className="flex flex-wrap gap-x-4 gap-y-2 mt-3 text-xs text-muted-foreground">
+            {[
+              ["Passed", "bg-(--green)"],
+              ["Failed", "bg-(--amber)"],
+              ["Pending", "bg-(--blue)"],
+              ["Unknown / missing", "bg-border"],
+            ].map(([label, tone]) => (
+              <span key={label} className="inline-flex items-center gap-1.5">
+                <span className={`size-2.5 rounded-xs ${tone}`} />
+                {label}
+              </span>
+            ))}
+          </div>
+        )}
+        {metric === "dependencies" && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Runtime + development + optional
+          </p>
+        )}
+        {observed.length === 1 && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Trend available after the next snapshot.
+          </p>
+        )}
       </Panel>
       {metric === "dependencies" && (
         <Panel title="Requirement changes">
@@ -262,7 +277,7 @@ function HistoryView({
             ? delta.map((change) => (
                 <div key={change.day} className="py-2 space-y-1 wrap-anywhere">
                   <strong>
-                    {dt(change.day)} compared with {dt(change.previous)}
+                    {dt(change.day)} vs {dt(change.previous)}
                   </strong>
                   {change.removed.map((item) => (
                     <div key={item}>Removed · {item}</div>
@@ -273,7 +288,7 @@ function HistoryView({
                 </div>
               ))
             : observed.length === 1
-              ? "A second snapshot is needed to compare requirements."
+              ? "Waiting for a second snapshot."
               : "No changes detected."}
         </Panel>
       )}

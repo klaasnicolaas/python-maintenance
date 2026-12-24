@@ -46,18 +46,9 @@ function Distribution() {
   return (
     <Panel
       title={
-        <>
-          {options[metric]} by package
-          <span className="block text-[13px] font-normal text-muted-foreground mt-1 tracking-normal">
-            {
-              {
-                tests: "Tests passed on the development Python version",
-                stars: "Stars on GitHub",
-                deps: "Direct runtime dependencies",
-              }[metric]
-            }
-          </span>
-        </>
+        { tests: "Tests passed", stars: "GitHub stars", deps: "Runtime dependencies" }[
+          metric
+        ]
       }
       action={<Select label="Chart metric" options={options} set={set} value={metric} />}
     >
@@ -132,23 +123,17 @@ export function Overview() {
           / {A.length}
         </span>
       </>,
-      "Latest commit on main",
+      "Latest on main",
       () => open("ci"),
     ],
     [
       ShieldCheck,
       "Avg. coverage",
       pct(avg),
-      `${passed} of ${A.length} meet target`,
+      `${passed}/${A.length} on target`,
       () => navigate({ to: "/packages/", search: { sort: "cov", desc: false } }),
     ],
-    [
-      GitPullRequest,
-      "Open PRs",
-      prs.length,
-      bots + (bots === 1 ? " automated update" : " automated updates"),
-      () => open("pulls"),
-    ],
+    [GitPullRequest, "Open PRs", prs.length, `${bots} automated`, () => open("pulls")],
   ] as const;
   return (
     <>

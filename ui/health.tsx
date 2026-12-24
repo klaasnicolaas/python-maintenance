@@ -48,10 +48,13 @@ export function PackageHealth({ p }: { p: Pack }) {
         ))}
       </ul>
       <div className="p-3 text-xs text-muted-foreground space-y-2">
-        <p>
-          As of {data.updated.slice(0, 10)} UTC. Failures take priority over review,
-          unknown and pending results. Open PRs are tracked separately.
-        </p>
+        <details>
+          <summary className="cursor-pointer py-1">How health is assessed</summary>
+          <p className="mt-2">
+            {data.updated.slice(0, 10)} UTC · Failures take priority over review, unknown
+            and pending results. PRs are tracked separately.
+          </p>
+        </details>
         {actions.length > 0 && (
           <Button asChild size="sm" variant="outline">
             <RouteLink to="/actions/" search={{ q: p.n }}>
