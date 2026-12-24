@@ -7,10 +7,16 @@ import {
 } from "lucide-react";
 import { categories, priorities } from "../src/actions";
 import { type Search, useFilters } from "../src/search";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "./accordion";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Card } from "./card";
-import { Empty, Link, Panel, Select, Tools } from "./common";
+import { Empty, Link, Panel, resultCount, Select, Tools } from "./common";
 import { useFleet } from "./model";
 
 const groups = [
@@ -74,7 +80,7 @@ export function ActionCenter() {
       <Panel
         title={
           <span aria-live="polite">
-            Actions · {visible.length} of {queue.length}
+            Actions · {resultCount(visible.length, queue.length)}
           </span>
         }
         action={
@@ -105,55 +111,71 @@ export function ActionCenter() {
             {visible.map((item) => (
               <article
                 key={item.scope + item.category}
-                className="py-5 first:pt-1 last:pb-1 grid sm:grid-cols-[1fr_auto] gap-3 items-start"
+                className="py-4 first:pt-1 last:pb-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1.5 items-center"
               >
-                <div className="min-w-0 space-y-2 wrap-anywhere">
-                  <div className="flex flex-wrap gap-2 items-center">
-                    <Badge
-                      variant="secondary"
-                      className={groups.find(([id]) => id === item.priority)?.[2]}
-                    >
-                      {priorities[item.priority]}
-                    </Badge>
-                    <span className="font-semibold text-sm">{item.scope}</span>
-                  </div>
-                  <h2 className="text-base leading-snug">{item.title}</h2>
-                  <p className="text-sm text-muted-foreground">{item.reason}</p>
-                  <p className="text-sm">{item.next}</p>
-                  {!!item.runs?.length && (
-                    <div className="flex gap-2 flex-wrap pt-1">
-                      {item.runs.map((run) => (
-                        <Button
-                          key={run.id}
-                          size="sm"
-                          variant="outline"
-                          className="max-sm:min-h-11 max-w-full h-auto py-2 whitespace-normal"
-                          asChild
-                        >
-                          <a
-                            href={`${item.base}/actions/runs/${run.id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <span className="sr-only">{run.state} </span>
-                            {run.name}
-                            <ArrowUpRight />
-                          </a>
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+                <div className="flex flex-wrap gap-2 items-center wrap-anywhere">
+                  <Badge
+                    variant="secondary"
+                    className={groups.find(([id]) => id === item.priority)?.[2]}
+                  >
+                    {priorities[item.priority]}
+                  </Badge>
+                  <span className="font-semibold text-sm">{item.scope}</span>
                 </div>
-                <Link href={item.href}>
-                  {
+                <h2 className="col-span-2 text-base leading-snug wrap-anywhere">
+                  {item.title}
+                </h2>
+                <p className="col-span-2 text-sm text-muted-foreground wrap-anywhere">
+                  {item.reason}
+                </p>
+                <Accordion className="col-span-2" type="single" collapsible>
+                  <AccordionItem value="next">
+                    <AccordionTrigger className="w-fit flex-none items-center gap-1 py-2 text-primary [&>svg]:translate-y-0">
+                      Next step
+                      {item.runs?.length
+                        ? ` · ${item.runs.length} ${item.runs.length === 1 ? "check" : "checks"}`
+                        : ""}
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-1 space-y-3">
+                      <p>{item.next}</p>
+                      {!!item.runs?.length && (
+                        <div className="col-span-2 flex gap-2 flex-wrap">
+                          {item.runs.map((run) => (
+                            <Button
+                              key={run.id}
+                              size="sm"
+                              variant="outline"
+                              className="max-sm:min-h-11 max-w-full h-auto py-2 whitespace-normal"
+                              asChild
+                            >
+                              <a
+                                href={`${item.base}/actions/runs/${run.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <span className="sr-only">{run.state} </span>
+                                {run.name}
+                                <ArrowUpRight />
+                              </a>
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+                <div className="row-start-1 col-start-2">
+                  <Link href={item.href}>
                     {
-                      pr: "Open PR",
-                      ci: "View checks",
-                      coverage: "Inspect job",
-                      audit: "View audit",
-                    }[item.category]
-                  }
-                </Link>
+                      {
+                        pr: "Open PR",
+                        ci: "View checks",
+                        coverage: "Inspect job",
+                        audit: "View audit",
+                      }[item.category]
+                    }
+                  </Link>
+                </div>
               </article>
             ))}
           </div>

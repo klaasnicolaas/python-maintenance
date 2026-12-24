@@ -47,7 +47,18 @@ function PackageDetails({ p }: { p: Pack }) {
       </div>
       {registry && <Distribution p={p} />}
       <PackageHealth p={p} />
-      {!registry && <Distribution p={p} />}
+      {!registry && (
+        <Accordion type="single" collapsible>
+          <AccordionItem value="pypi">
+            <AccordionTrigger className="py-2">
+              PyPI · {p.pypi?.status === "verified" ? p.pypi.version : "Unknown"}
+            </AccordionTrigger>
+            <AccordionContent>
+              <Distribution p={p} />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      )}
       <div className="grid grid-cols-2 gap-3">
         {[
           ["Coverage", pct(p.cov), `Minimum ${p.min}%`],
@@ -66,13 +77,21 @@ function PackageDetails({ p }: { p: Pack }) {
           </div>
         ))}
       </div>
-      <h2>CI on main</h2>
+      <div className="flex items-center justify-between">
+        <h2>CI on main</h2>
+        <Badge variant="secondary">
+          {hist(p)}/{p.history.length} passed
+        </Badge>
+      </div>
       <History p={p} n={40} />
-      <p>
-        {hist(p)} of {p.history.length} commits passed · Latest on the right
-        <br />
-        Python {p.matrix.join(" / ")}
-      </p>
+      <div className="flex gap-2 flex-wrap items-center text-xs">
+        Python{" "}
+        {p.matrix.map((v) => (
+          <Badge key={v} variant="outline">
+            {v}
+          </Badge>
+        ))}
+      </div>
       {p.prs.length > 0 && (
         <>
           <h2>Open pull requests</h2>
@@ -134,7 +153,7 @@ function PackageDetails({ p }: { p: Pack }) {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-      <h2>Recent commits and earlier CI issues</h2>
+      <h2>Recent commits & CI issues</h2>
       <div className="divide-y">
         {p.history
           .filter((h, i) => i < 3 || h[2] !== "SUCCESS")
@@ -164,7 +183,7 @@ function Content({ type, item: x }: Detail) {
         </Badge>
         <p>{x.title}</p>
         <p>
-          {x.done} of {x.total} {x.total === 1 ? "task" : "tasks"} completed
+          {x.done}/{x.total} tasks
         </p>
         {x.total > 0 && (
           <Progress aria-label="Task completion" value={(100 * x.done) / x.total} />
@@ -184,9 +203,9 @@ function Content({ type, item: x }: Detail) {
     return (
       <>
         <p>
-          {count} {count === 1 ? "package" : "packages"} · All types
+          {count} {count === 1 ? "package" : "packages"}
         </p>
-        <p>Template · {data.baseline[x] || "No default requirement"}</p>
+        <p>Template · {data.baseline[x] || "No pin"}</p>
         {[...new Set(matches.map((a) => a.range))].map((range) => (
           <div key={range}>
             <h2>{range}</h2>
@@ -208,10 +227,10 @@ function Content({ type, item: x }: Detail) {
   if (type === "ci")
     return (
       <>
-        <p>
-          {green} of {A.length} packages passed CI. Each bar shows up to 40 commits, with
-          the latest on the right.
-        </p>
+        <Badge variant="secondary">
+          {green}/{A.length} passed
+        </Badge>
+        <p className="text-xs text-muted-foreground">Last 40 commits · Latest →</p>
         {[...A]
           .sort((a, b) => hist(a) - hist(b))
           .map((p) => (
@@ -240,7 +259,7 @@ function Content({ type, item: x }: Detail) {
     return (
       <>
         <p>
-          {sameCodecov} of {A.length} packages use the same commit as the template.
+          {sameCodecov}/{A.length} match the template
         </p>
         <code>{data.codecov?.[0] || "No pin"}</code>
         <Link
@@ -252,28 +271,55 @@ function Content({ type, item: x }: Detail) {
     );
   return (
     <>
-      <p>{checkedAt} · Europe/Amsterdam</p>
-      <p>
-        PyFleet refreshes public GitHub data four times a day. If a refresh fails, the
-        last successful update stays visible.
-      </p>
-      <h2>Audit</h2>
-      <p>
-        {A.length} active packages and the template. The weekly audit from{" "}
-        {dt(data.auditDate)} may not reflect the latest pull requests.
-      </p>
-      <h2>Tests and coverage</h2>
-      <p>
-        We use the first pytest run from the successful CI job for the development Python
-        version on main. Each package with a measurement counts equally towards average
-        coverage ({measured.length} of {A.length}
-        ). A dash indicates missing data.
-      </p>
-      <h2>CI on main</h2>
-      <p>
-        Each mark represents a commit. Green means passed, orange means failed and grey
-        means pending or unknown. The latest commit is on the right.
-      </p>
+      <dl className="divide-y">
+        {[
+          ["Updated", `${checkedAt} · Amsterdam`],
+          ["Refresh", "4× daily"],
+          ["Inventory", `${A.length} Python packages + template`],
+          ["Weekly audit", dt(data.auditDate)],
+          ["Coverage", `${measured.length}/${A.length} measured`],
+          ["Downloads", "PyPI Stats · Daily"],
+          ["Unavailable", "—"],
+        ].map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3 py-2">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium text-right">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <Accordion type="multiple">
+        {[
+          [
+            "Refresh & audit",
+            "A failed refresh keeps the last snapshot. The audit can predate recent PRs.",
+          ],
+          [
+            "Tests & coverage",
+            "First pytest run from the successful development Python job on main. Each measured package has equal weight.",
+          ],
+          [
+            "CI history",
+            "One mark per commit, latest on the right. Green means passed, orange failed, grey pending or unknown.",
+          ],
+          [
+            "Releases",
+            "Source changes count files under src/. Commits include maintenance. A successful draft workflow does not confirm a private draft. Publishing is manual.",
+          ],
+          [
+            "Dependencies",
+            "Requirements come from pyproject.toml and may differ from uv.lock.",
+          ],
+          [
+            "PyPI",
+            "Published versions are compared with GitHub releases. Python requirements are compared with the default branch. Download counts exclude known mirrors.",
+          ],
+        ].map(([label, body]) => (
+          <AccordionItem value={label} key={label}>
+            <AccordionTrigger>{label}</AccordionTrigger>
+            <AccordionContent>{body}</AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
       <div className="flex flex-wrap gap-2">
         <Link href={`${gh}/.github/issues/30`}>Audit #30</Link>
         <Link href={`${gh}/python-maintenance/actions`}>Refresh history</Link>

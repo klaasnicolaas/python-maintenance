@@ -1,6 +1,16 @@
 import { Link as RouteLink } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowRight, Download, Package, Star } from "lucide-react";
+import {
+  ArrowRight,
+  Download,
+  FlaskConical,
+  GitPullRequest,
+  Package,
+  ShieldCheck,
+  Star,
+  Tag,
+  Workflow,
+} from "lucide-react";
 import { useMemo } from "react";
 import { healthOrder } from "../src/health";
 import type { Pack } from "../src/schema";
@@ -8,7 +18,7 @@ import { type Search, useFilters } from "../src/search";
 import { Badge } from "./badge";
 import { Button } from "./button";
 
-import { Empty, History, Panel, Row, Select, Tools, useDetail } from "./common";
+import { Empty, History, Panel, Row, Select, Stat, Tools, useDetail } from "./common";
 import { ColumnMenu, DataTable, useDataTable } from "./data-table";
 import { HealthBadge } from "./health";
 import { filterNames, hist, pct, useFleet } from "./model";
@@ -120,7 +130,8 @@ export function Packages({ preview = false }: { preview?: boolean }) {
     <Panel
       title={
         <>
-          Packages <Badge variant="secondary">{items.length}</Badge>
+          {preview ? "Packages" : "Inventory"}{" "}
+          <Badge variant="secondary">{items.length}</Badge>
         </>
       }
       action={
@@ -174,13 +185,32 @@ export function Packages({ preview = false }: { preview?: boolean }) {
               }
               sub={
                 <>
-                  {p.release || "—"} · {pct(p.cov)} coverage · {p.tests ?? "—"} tests
-                  {(p.prs.length > 0 || ["stars", "deps", "prs"].includes(sort)) && (
-                    <span className="block mt-1">
-                      {p.stars} {p.stars === 1 ? "star" : "stars"} · {p.deps.length}{" "}
-                      runtime · {p.prs.length} {p.prs.length === 1 ? "PR" : "PRs"}
-                    </span>
-                  )}
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Stat icon={Tag} label="Release">
+                      {p.release || "—"}
+                    </Stat>
+                    <Stat icon={ShieldCheck} label="Coverage">
+                      {pct(p.cov)}
+                    </Stat>
+                    <Stat icon={FlaskConical} label="Tests">
+                      {p.tests ?? "—"}
+                    </Stat>
+                    {sort === "stars" && (
+                      <Stat icon={Star} label="Stars">
+                        {p.stars}
+                      </Stat>
+                    )}
+                    {sort === "deps" && (
+                      <Stat icon={Workflow} label="Runtime dependencies">
+                        {p.deps.length}
+                      </Stat>
+                    )}
+                    {(sort === "prs" || p.prs.length > 0) && (
+                      <Stat icon={GitPullRequest} label="Open PRs">
+                        {p.prs.length}
+                      </Stat>
+                    )}
+                  </span>
                   {sort === "ci" && <History p={p} />}
                 </>
               }

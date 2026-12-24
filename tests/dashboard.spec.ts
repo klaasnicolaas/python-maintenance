@@ -8,9 +8,13 @@ test("navigation, sorting, filters and nested details", async ({
 }, testInfo) => {
   const data = snapshot.parse(await (await request.get("data.json")).json());
   await page.goto("./");
-  await expect(page.locator("main")).toContainText(
-    `${data.packs.length} Python packages`,
-  );
+  await page.getByRole("button", { name: /^Data sources ·/ }).click();
+  const sources = page.getByRole("dialog");
+  await expect(sources).toContainText(`${data.packs.length} Python packages`);
+  await sources.getByRole("button", { name: "Releases", exact: true }).click();
+  await expect(sources.getByText(/Publishing is manual/)).toBeVisible();
+  await sources.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sources).toBeHidden();
   const mobile = testInfo.project.name === "390";
   if (mobile) await page.getByLabel("Open navigation").click();
   else await page.getByRole("button", { name: "Fleet", exact: true }).click();

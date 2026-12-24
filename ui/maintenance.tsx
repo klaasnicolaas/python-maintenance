@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { Check, ChevronRight, Clock3, Package } from "lucide-react";
 import { useMemo } from "react";
 import { type Search, useFilters } from "../src/search";
 import { Badge } from "./badge";
@@ -11,15 +12,16 @@ import {
   Pulls,
   Row,
   Select,
+  Stat,
   Tools,
   useDetail,
 } from "./common";
 import { ColumnMenu, DataTable, useDataTable } from "./data-table";
-
 import { gh, useFleet } from "./model";
+import { Progress } from "./progress";
 
 export function Maintenance() {
-  const { E, prs, titles } = useFleet();
+  const { E, prs, titles, closed, opened } = useFleet();
   const { state, update, q, search } = useFilters();
   const sort = state.order ?? "recent";
   const set = (order: string) => update({ order: order as Search["order"] });
@@ -37,7 +39,29 @@ export function Maintenance() {
         <Pulls items={prs} />
       </Panel>
       <Panel
-        title={`Epics · ${list.length}`}
+        title={
+          <span className="flex gap-2 items-center">
+            Epics
+            {q ? (
+              <Badge variant="secondary">
+                {list.length}/{E.length}
+              </Badge>
+            ) : (
+              <>
+                <Badge variant="secondary" className="info">
+                  <Stat icon={Clock3} label="Open">
+                    {opened.length}
+                  </Stat>
+                </Badge>
+                <Badge variant="secondary" className="success">
+                  <Stat icon={Check} label="Completed">
+                    {closed.length}
+                  </Stat>
+                </Badge>
+              </>
+            )}
+          </span>
+        }
         action={
           <Tools q={q} search={search} hint="Search by title or #…">
             <Select
@@ -115,33 +139,45 @@ export function Dependencies() {
   const table = useDataTable(list, columns, { id: "count", desc: true });
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(
-          [
-            ["aresponses", data.baseline.aresponses?.replace("==", ""), sameMock],
-            ["Codecov", data.codecov?.[1], sameCodecov],
-          ] as const
-        ).map(([name, value, count]) => (
-          <Panel
-            key={name}
-            title={`${name} · ${value || "—"}`}
-            action={
-              <Button
-                variant="outline"
-                onClick={() =>
-                  name === "Codecov" ? open("codecov") : open("dependency", name)
-                }
-              >
-                View
-              </Button>
-            }
-          >
-            {count} of {A.length} match the template
-          </Panel>
-        ))}
-      </div>
+      <section aria-label="Template matches">
+        <h2 className="mb-2 text-sm text-muted-foreground">Template matches</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {(
+            [
+              ["aresponses", data.baseline.aresponses?.replace("==", ""), sameMock],
+              ["Codecov", data.codecov?.[1], sameCodecov],
+            ] as const
+          ).map(([name, value, count]) => (
+            <Button
+              key={name}
+              variant="outline"
+              className="block text-left h-auto p-3 sm:p-4 bg-card rounded-xl"
+              onClick={() =>
+                name === "Codecov" ? open("codecov") : open("dependency", name)
+              }
+            >
+              <span className="flex items-center justify-between font-semibold">
+                {name}
+                <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+              </span>
+              <span className="flex gap-1 items-center justify-between text-xs my-2 text-muted-foreground">
+                <span>{value || "—"}</span>
+                <span>
+                  {count}/{A.length}
+                  <span className="sr-only"> match the template</span>
+                </span>
+              </span>
+              <Progress
+                aria-label={`${name} template matches`}
+                value={(100 * count) / A.length}
+                className={count === A.length ? "h-1.5 [&>div]:bg-(--green)" : "h-1.5"}
+              />
+            </Button>
+          ))}
+        </div>
+      </section>
       <Panel
-        title={`Dependencies · ${list.length}`}
+        title={`pyproject.toml · ${list.length}`}
         action={
           <Tools q={q} search={search} hint="Search dependencies…">
             <Select
@@ -160,9 +196,6 @@ export function Dependencies() {
           </Tools>
         }
       >
-        <p className="text-muted-foreground mb-4">
-          These requirements come from pyproject.toml. Versions in uv.lock may differ.
-        </p>
         {!list.length ? (
           <Empty
             reset={() => {
@@ -179,11 +212,12 @@ export function Dependencies() {
                 key={k}
                 title={k}
                 sub={
-                  count +
-                  (count === 1 ? " package · " : " packages · ") +
-                  requirement(variants) +
-                  " · " +
-                  types
+                  <span className="flex items-center gap-2 flex-wrap">
+                    <Stat icon={Package} label="Packages">
+                      {count}
+                    </Stat>
+                    <span>{requirement(variants)}</span>· {types}
+                  </span>
                 }
                 onClick={() => open("dependency", k)}
               />

@@ -81,15 +81,6 @@ const groups = [
   { title: "Fleet", icon: Boxes, items: ["packages", "pypi", "dependencies", "trends"] },
   { title: "Planning", icon: CalendarDays, items: ["releases", "maintenance"] },
 ] as const;
-const hints = {
-  pypi: "Published versions and downloads",
-  packages: "Compare versions, coverage and CI",
-  dependencies: "Check requirements against the template",
-  trends: "Explore daily measurements",
-  releases: "Review changes since the last release",
-  maintenance: "Track open and completed epics",
-};
-
 function DesktopNavigation({ view }: { view: View }) {
   const itemClass =
     "h-9 flex-row items-center gap-2 rounded-lg px-3 font-medium text-muted-foreground whitespace-nowrap";
@@ -130,7 +121,7 @@ function DesktopNavigation({ view }: { view: View }) {
               {title}
             </NavigationMenuTrigger>
             <NavigationMenuContent>
-              <ul className="grid gap-1 w-72">
+              <ul className="grid gap-1 w-48">
                 {items.map((id) => {
                   const ItemIcon = icons[id];
                   return (
@@ -138,7 +129,7 @@ function DesktopNavigation({ view }: { view: View }) {
                       <NavigationMenuLink
                         asChild
                         active={view === id}
-                        className="flex-row items-start rounded-md gap-3 p-3 aria-[current=page]:bg-accent aria-[current=page]:text-primary"
+                        className="flex-row items-center rounded-md gap-3 p-2.5 aria-[current=page]:bg-accent aria-[current=page]:text-primary"
                       >
                         <RouteLink
                           to={paths[id]}
@@ -146,14 +137,9 @@ function DesktopNavigation({ view }: { view: View }) {
                         >
                           <ItemIcon
                             aria-hidden
-                            className="size-4 shrink-0 mt-0.5 text-current"
+                            className="size-4 shrink-0 text-current"
                           />
-                          <span className="grid gap-1 font-medium">
-                            {nav[id][0]}
-                            <span className="text-xs font-normal text-muted-foreground">
-                              {hints[id]}
-                            </span>
-                          </span>
+                          <span className="font-medium">{nav[id][0]}</span>
                         </RouteLink>
                       </NavigationMenuLink>
                     </li>
@@ -364,7 +350,7 @@ function detailParams(detail?: Detail): Search {
   };
 }
 export function App() {
-  const { A, E, deps, closed, opened, healthy, checkedAt } = useFleet();
+  const { A, E, deps, healthy, checkedAt } = useFleet();
   const topLink = useRef<HTMLAnchorElement>(null);
   const route = useRouterState({ select: (s) => s.matches.at(-1)?.routeId });
   const view = views.find((v) => paths[v] === `${route}/`) ?? "overview";
@@ -454,16 +440,6 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
-  const subtitle = {
-    overview: `Maintenance for ${A.length} Python packages and the template.`,
-    actions: "Prioritised checks, reviews and maintenance across the fleet.",
-    releases: "Compare published tags with the default branch. Publishing stays manual.",
-    trends: "Daily package measurements · UTC",
-    pypi: "Compare published distributions with GitHub releases and the default branch.",
-    packages: "Compare releases, coverage and CI on main.",
-    maintenance: `${closed.length} completed epics · ${opened.length} open`,
-    dependencies: "Compare version requirements with the template.",
-  };
   return (
     <DetailContext.Provider value={open}>
       <header className="border-b bg-card max-md:sticky max-md:top-0 max-md:z-30">
@@ -491,23 +467,20 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className="w-full max-w-7xl mx-auto px-4 sm:px-7 py-6 sm:py-8 space-y-5">
-        <div className="flex items-start md:items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2 md:gap-3 flex-wrap">
-              <h1>{nav[view][0]}</h1>
-              {view === "overview" && (
-                <Badge
-                  variant="secondary"
-                  className={`health ${healthy ? "success" : "warning"}`}
-                >
-                  <span className="size-1.5 rounded-full bg-current" />
-                  {healthy ? "All clear" : "Needs attention"}
-                </Badge>
-              )}
-            </div>
-            <p className="mt-1 text-muted-foreground">{subtitle[view]}</p>
-          </div>{" "}
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-7 py-4 sm:py-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 md:gap-3 flex-wrap">
+            <h1>{nav[view][0]}</h1>
+            {view === "overview" && (
+              <Badge
+                variant="secondary"
+                className={`health ${healthy ? "success" : "warning"}`}
+              >
+                <span className="size-1.5 rounded-full bg-current" />
+                {healthy ? "All clear" : "Needs attention"}
+              </Badge>
+            )}
+          </div>
           <Button
             aria-label={`Data sources · ${checkedAt}`}
             variant="outline"

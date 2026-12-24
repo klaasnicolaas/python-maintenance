@@ -16,7 +16,7 @@ import {
 } from "./accordion";
 import { Badge } from "./badge";
 import { Button } from "./button";
-import { Empty, Link, Panel, Select, Tools } from "./common";
+import { Empty, Link, Panel, resultCount, Select, Stat, Tools } from "./common";
 import { Input } from "./input";
 import { dt, fmt, repo, useFleet } from "./model";
 
@@ -38,31 +38,22 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
         )}
       </div>
       {diff.state === "unknown" ? (
-        <p>Tag or comparison unavailable. Check the release on GitHub.</p>
+        <p>Tag or comparison unavailable.</p>
       ) : diff.state === "new" ? (
-        <p>
-          No published baseline. Review the default branch before planning a first
-          release.
-        </p>
+        <p>No published baseline.</p>
       ) : diff.state === "diverged" || diff.state === "behind" ? (
-        <p>
-          The release is outside the current branch history. Verify the base before
-          planning a release.
-        </p>
-      ) : diff.state === "identical" ? (
-        <p>The published tag matches the current branch head.</p>
-      ) : (
+        <p>Release outside branch history. Verify the base.</p>
+      ) : diff.state === "ahead" ? (
         <p>
           {diff.sourceFiles == null
             ? "File comparison unavailable."
-            : `${diff.sourceFiles}${diff.partial ? "+" : ""} changed file${diff.sourceFiles === 1 ? "" : "s"} under src/.`}{" "}
-          {diff.partial ? "The file comparison may be incomplete. " : ""}Review packaging
-          and dependency changes too.
+            : `${fmt(diff.sourceFiles)}${diff.partial ? "+" : ""} changed file${diff.sourceFiles === 1 ? "" : "s"} in src/`}{" "}
+          {diff.partial && "Partial comparison."}
         </p>
-      )}
+      ) : null}
       {diff.commits.length > 0 && (
         <div className="space-y-1">
-          <p className="font-semibold">Latest unreleased commits</p>
+          <p className="font-semibold">Unreleased commits</p>
           {diff.commits.map(([sha, title]) => (
             <a
               target="_blank"
@@ -93,9 +84,7 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
         </a>
       ))}
       <p className="text-muted-foreground">
-        {local == null
-          ? "Draft count unknown. Check GitHub releases or load a local report."
-          : `Local release drafts · ${local}`}
+        {local == null ? "Local drafts · Unknown" : `Local release drafts · ${local}`}
       </p>
     </div>
   );
@@ -144,7 +133,7 @@ export function Releases() {
         ))}
       </div>
       <Panel
-        title={`Packages · ${visible.length} of ${A.length}`}
+        title={`Packages · ${resultCount(visible.length, A.length)}`}
         action={
           <Tools q={q} search={search} hint="Search package or tag…">
             <Select
@@ -161,10 +150,6 @@ export function Releases() {
           </Tools>
         }
       >
-        <p className="text-muted-foreground mb-2 text-sm">
-          Counts show packages. Source changes include files under <code>src/</code>.
-          Commit counts also include maintenance work.
-        </p>
         {selected === "local" && !report ? (
           <p className="py-4">Load a report below to view local drafts.</p>
         ) : !visible.length ? (
@@ -182,9 +167,9 @@ export function Releases() {
               return (
                 <AccordionItem key={p.n} value={p.n}>
                   <AccordionTrigger className="items-center gap-2 hover:no-underline">
-                    <span className="grid flex-1 min-w-0 items-center gap-2 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
+                    <span className="grid flex-1 min-w-0 items-center grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
                       <span className="font-semibold wrap-anywhere">{p.n}</span>
-                      <span className="text-muted-foreground font-normal wrap-anywhere">
+                      <span className="max-sm:row-start-2 text-muted-foreground font-normal wrap-anywhere text-xs sm:text-sm">
                         {p.release || "—"}
                         {p.date && (
                           <span className="ml-2 sm:ml-0 sm:block text-xs">
@@ -192,12 +177,12 @@ export function Releases() {
                           </span>
                         )}
                       </span>
-                      <span className="tabular-nums">
-                        {count == null
-                          ? "—"
-                          : `${fmt(count)} commit${count === 1 ? "" : "s"}`}
+                      <span className="max-sm:row-start-2 max-sm:text-right text-xs sm:text-sm">
+                        <Stat icon={GitCommitHorizontal} label="Commits">
+                          {count == null ? "—" : fmt(count)}
+                        </Stat>
                       </span>
-                      <span className="flex flex-wrap gap-1">
+                      <span className="flex flex-wrap gap-1 max-sm:max-w-32 max-sm:justify-end">
                         <Badge
                           variant="secondary"
                           className={
@@ -235,14 +220,15 @@ export function Releases() {
         title="Private release drafts"
         action={<LockKeyhole className="size-4 text-muted-foreground" />}
       >
-        <p className="text-sm text-muted-foreground">
-          A successful draft workflow does not confirm an unpublished release. Run{" "}
-          <code className="wrap-anywhere">
+        <details className="text-sm text-muted-foreground">
+          <summary className="cursor-pointer">Generate a local report</summary>
+          <p className="mt-2">
+            Run in PyFleet with GitHub CLI access. Counts stay in this tab.
+          </p>
+          <code className="block wrap-anywhere bg-muted p-2 mt-2 rounded-md">
             python3 drafts.py &gt; ~/pyfleet-drafts.json
-          </code>{" "}
-          in a local PyFleet checkout with GitHub CLI access. Counts stay in this tab
-          until you leave the page.
-        </p>
+          </code>
+        </details>
         {report ? (
           <div className="flex gap-2 flex-wrap items-center mt-3">
             <span>

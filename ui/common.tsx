@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Clock3,
   GitPullRequest,
+  type LucideIcon,
   Search,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -56,6 +57,28 @@ export function Link({
     </Button>
   );
 }
+export function resultCount(visible: number, total: number) {
+  return visible === total ? String(total) : `${visible} of ${total}`;
+}
+
+export function Stat({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1 tabular-nums" title={label}>
+      <Icon aria-hidden className="size-3.5 shrink-0" />
+      <span className="sr-only">{label} </span>
+      {children}
+    </span>
+  );
+}
+
 export function Panel({
   title,
   action,
@@ -217,13 +240,22 @@ export function Events({ items }: { items: Epic[] }) {
           }
           title={<strong className="font-semibold">{titles[e.id]}</strong>}
           sub={
-            "#" +
-            e.id +
-            " · " +
-            dt(e.date) +
-            (e.total
-              ? ` · ${e.done}/${e.total}${e.total === 1 ? " task" : " tasks"}`
-              : "")
+            <span className="flex gap-2 items-center flex-wrap">
+              <span className="sr-only">{e.open ? "Open" : "Completed"}</span>#{e.id} ·{" "}
+              {dt(e.date)}
+              {e.total > 0 && (e.open || e.done !== e.total) && (
+                <span className="inline-flex gap-1.5 items-center">
+                  <span className="h-1 w-10 rounded-full bg-muted overflow-hidden">
+                    <span
+                      className="block h-full bg-primary"
+                      style={{ width: `${(e.done / e.total) * 100}%` }}
+                    />
+                  </span>
+                  {e.done}/{e.total}
+                  <span className="sr-only"> tasks</span>
+                </span>
+              )}
+            </span>
           }
         />
       ))}

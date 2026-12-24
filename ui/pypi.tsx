@@ -1,10 +1,11 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { Download, ExternalLink, GitBranch, Tag } from "lucide-react";
 import { useMemo } from "react";
 import { distribution } from "../src/pypi";
 import { type Search, useFilters } from "../src/search";
 import { Button } from "./button";
 import { Card } from "./card";
-import { Empty, Panel, Row, Select, Tools, useDetail } from "./common";
+import { Empty, Panel, Row, resultCount, Select, Stat, Tools, useDetail } from "./common";
 import { DataTable, useDataTable } from "./data-table";
 import { Comparison, count, periods } from "./distribution";
 import { useFleet } from "./model";
@@ -81,25 +82,30 @@ export function PyPI() {
     <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          [
-            "Verified distributions",
-            `${rows.filter((r) => r.info).length} / ${A.length}`,
-          ],
+          ["Verified", `${rows.filter((r) => r.info).length} / ${A.length}`],
           ["Version differences", rows.filter((r) => r.flags.version).length],
           ["Python differences", rows.filter((r) => r.flags.python).length],
           [
-            "Downloads last month",
+            "Last month",
             measured.length ? count(measured.reduce((a, b) => a + b, 0)) : "—",
           ],
         ].map(([title, value]) => (
           <Card key={title} className="p-4 gap-1">
-            <span className="text-sm text-muted-foreground">{title}</span>
+            <span className="text-xs sm:text-sm text-muted-foreground">
+              {title === "Last month" ? (
+                <Stat icon={Download} label="Downloads">
+                  {title}
+                </Stat>
+              ) : (
+                title
+              )}
+            </span>
             <strong className="text-2xl">{value}</strong>
           </Card>
         ))}
       </div>
       <Panel
-        title={`Distributions · ${visible.length} of ${A.length}`}
+        title={`Distributions · ${resultCount(visible.length, A.length)}`}
         action={
           <Tools q={q} search={search} hint="Search distributions…">
             <Select
@@ -111,14 +117,17 @@ export function PyPI() {
           </Tools>
         }
       >
-        <p className="text-sm text-muted-foreground mb-4">
-          Downloads from{" "}
-          <a className="text-primary underline" href="https://pypistats.org/api/">
-            PyPI Stats
-          </a>{" "}
-          exclude known mirrors. Last month covers {measured.length} of {A.length}{" "}
-          distributions. A dash means unavailable.
-        </p>
+        <div className="flex items-center justify-between mb-2 text-xs text-muted-foreground">
+          <a
+            className="flex items-center gap-1 py-1 hover:underline"
+            href="https://pypistats.org/api/"
+          >
+            PyPI Stats <ExternalLink className="size-3" />
+          </a>
+          <span>
+            {measured.length}/{A.length} reporting · Mirrors excluded
+          </span>
+        </div>
         {visible.length ? (
           <DataTable
             table={table}
@@ -136,13 +145,23 @@ export function PyPI() {
                 }
                 sub={
                   <>
-                    <span className="block">
-                      PyPI {r.info?.version ?? "—"} · GitHub {r.p.release || "—"}
+                    <span className="flex gap-x-3 gap-y-1 flex-wrap items-center mt-1">
+                      <Stat icon={Tag} label="PyPI">
+                        {r.info?.version ?? "—"}
+                      </Stat>
+                      {r.flags.version && (
+                        <Stat icon={GitBranch} label="GitHub release">
+                          {r.p.release}
+                        </Stat>
+                      )}
+                      <Stat icon={Download} label="Downloads">
+                        {count(r.stats?.month)} / month
+                      </Stat>
                     </span>
-                    <span className="block">
-                      Python {r.info?.requires || "—"} · Repo {r.p.py}
+                    <span className="block mt-1">
+                      Python {r.info?.requires || "—"}
+                      {r.flags.python && ` → ${r.p.py} (repo)`}
                     </span>
-                    {count(r.stats?.month)} downloads last month
                   </>
                 }
               />
