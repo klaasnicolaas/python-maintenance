@@ -29,4 +29,4 @@ Open [localhost](http://127.0.0.1:8000/).
 
 ## Interface
 
-The dashboard uses React and [shadcn/ui](https://ui.shadcn.com/) with Tailwind CSS. Button, Badge, Card, Sheet, Table, Input, Native Select and Chart come from the New York registry with local imports. See [the upstream license](ui/LICENSE.md). The build bundles all browser dependencies locally.
+The dashboard uses React and [shadcn/ui](https://ui.shadcn.com/) with Tailwind CSS. Button, Badge, Card, Sheet, Table, Input, Navigation Menu, Select and Chart come from the New York registry with local imports. See [the upstream license](ui/LICENSE.md). The build bundles all browser dependencies locally.

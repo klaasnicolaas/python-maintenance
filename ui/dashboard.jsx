@@ -11,6 +11,12 @@ import {
   Clock3,
 } from "lucide-react";
 import { Button } from "./button";
+import {
+  NavigationMenu,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+} from "./navigation-menu";
 import { Badge } from "./badge";
 import { DetailContext, Link } from "./common";
 import { Details } from "./details";
@@ -42,7 +48,7 @@ function App() {
     function shortcut(e) {
       if (
         e.key === "/" &&
-        !document.querySelector("[role=dialog]") &&
+        !document.querySelector("[role=dialog], [role=listbox]") &&
         !["INPUT", "SELECT"].includes(e.target.tagName)
       ) {
         e.preventDefault();
@@ -80,15 +86,15 @@ function App() {
   return (
     <DetailContext.Provider value={open}>
       <header className="border-b bg-card">
-        <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 md:h-[74px] gap-3 lg:gap-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-3 lg:gap-6">
           <a
             href="#overview"
-            className="flex items-center gap-2 font-bold text-[23px] tracking-[-1px]"
+            className="flex items-center gap-2 font-bold text-[21px] tracking-[-0.8px]"
           >
             <svg
               viewBox="0 0 36 36"
-              width="32"
-              height="32"
+              width="30"
+              height="30"
               fill="none"
               aria-hidden="true"
             >
@@ -99,35 +105,40 @@ function App() {
             </svg>{" "}
             PyFleet
           </a>
-          <nav
+          <span aria-hidden className="hidden md:block h-6 w-px bg-border" />
+          <NavigationMenu
             aria-label="Main navigation"
-            className="max-md:fixed bottom-0 inset-x-0 z-30 bg-background max-md:border-t grid grid-cols-4 md:flex gap-1 max-md:p-1 max-md:pb-[calc(4px+env(safe-area-inset-bottom))]"
+            viewport={false}
+            className="max-md:fixed max-md:bottom-0 max-md:inset-x-0 max-md:z-30 max-md:max-w-none max-md:[&>div]:w-full max-md:bg-card max-md:border-t max-md:p-1 max-md:pb-[calc(4px+env(safe-area-inset-bottom))]"
           >
-            {Object.entries(nav).map(([id, [label]], i) => {
-              const Icon = [LayoutDashboard, Package, ListChecks, Workflow][i];
-              return (
-                <Button
-                  key={id}
-                  asChild
-                  variant="ghost"
-                  className="max-md:flex-col max-md:h-14 max-md:gap-1 max-md:text-[clamp(10px,2.95vw,12px)] max-lg:has-[>svg]:px-1 text-muted-foreground font-semibold aria-[current=page]:text-primary max-md:aria-[current=page]:bg-accent md:h-[74px] md:relative md:aria-[current=page]:after:absolute md:aria-[current=page]:after:bottom-0 md:aria-[current=page]:after:inset-x-2 md:aria-[current=page]:after:h-[3px] md:aria-[current=page]:after:rounded-t md:aria-[current=page]:after:bg-primary"
-                >
-                  <a
-                    href={"#" + id}
-                    aria-current={view === id ? "page" : undefined}
-                  >
-                    <Icon className="max-md:size-5" />
-                    {label}
-                  </a>
-                </Button>
-              );
-            })}
-          </nav>
+            <NavigationMenuList className="max-md:grid max-md:grid-cols-4 max-md:gap-0.5">
+              {Object.entries(nav).map(([id, [label]], i) => {
+                const Icon = [LayoutDashboard, Package, ListChecks, Workflow][
+                  i
+                ];
+                return (
+                  <NavigationMenuItem key={id}>
+                    <NavigationMenuLink
+                      href={"#" + id}
+                      active={view === id}
+                      className="items-center justify-center rounded-lg font-medium text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-primary max-md:h-14 max-md:px-0 max-md:text-[clamp(10px,2.95vw,12px)] md:flex-row md:gap-2 md:h-9 lg:px-3"
+                    >
+                      <Icon
+                        aria-hidden
+                        className="size-5 text-current md:size-4 md:max-lg:hidden"
+                      />
+                      {label}
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                );
+              })}
+            </NavigationMenuList>
+          </NavigationMenu>
           <div className="ml-auto flex items-center gap-1">
             <Button
               variant="ghost"
               aria-label="Toggle colour theme"
-              className="size-11 md:size-9"
+              className="size-11 md:size-9 text-muted-foreground rounded-full"
               size="icon"
               onClick={() => toggle(!dark)}
             >
@@ -138,13 +149,16 @@ function App() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="klaasnicolaas on GitHub"
-              className="flex items-center gap-2 ml-2 pl-4 border-l text-[13px] font-semibold hover:text-primary"
+              className="flex items-center gap-2 rounded-full p-1.5 lg:pr-3 text-[13px] font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="rounded-full bg-[#272c45] text-white grid place-items-center size-8 text-xs">
+              <span className="rounded-full bg-accent text-primary grid place-items-center size-8 text-xs font-semibold">
                 KN
               </span>
               <span className="hidden lg:inline">klaasnicolaas</span>
-              <ArrowUpRight size={14} />
+              <ArrowUpRight
+                className="hidden lg:block text-muted-foreground"
+                size={14}
+              />
             </a>
           </div>
         </div>
