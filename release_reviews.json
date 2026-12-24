@@ -65,9 +65,9 @@
     "reason": "Python and dependency bounds only."
   },
   "liege": {
-    "fingerprint": "48acccdc9e1135ac81c85e5c49ac6ca2ad8079afea7493c015d417d9858b6f18",
-    "status": "blocked",
-    "reason": "Missing dates break parking records."
+    "fingerprint": "033e8bdf0846996524ce0ef4fc0d0bb41fd1eafdc9acb9b93645b65e5541474f",
+    "status": "recommended",
+    "reason": "Uses UTC and preserves records with missing dates."
   },
   "muenster": {
     "fingerprint": "4b98407889a84fe2aae4398f2c487d62de1a7bda2b99cbda3f01e19d68e65983",
