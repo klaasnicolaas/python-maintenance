@@ -2,15 +2,16 @@ import { Link as RouteLink } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowRight, Download, Package, Star } from "lucide-react";
 import { useMemo } from "react";
+import { healthOrder } from "../src/health";
 import type { Pack } from "../src/schema";
 import { type Search, useFilters } from "../src/search";
 import { Badge } from "./badge";
 import { Button } from "./button";
 
-import { Empty, History, Panel, Row, Select, State, Tools, useDetail } from "./common";
+import { Empty, History, Panel, Row, Select, Tools, useDetail } from "./common";
 import { ColumnMenu, DataTable, useDataTable } from "./data-table";
+import { HealthBadge } from "./health";
 import { filterNames, hist, pct, useFleet } from "./model";
-
 import { Progress } from "./progress";
 
 const columns: ColumnDef<Pack>[] = [
@@ -93,14 +94,28 @@ const columns: ColumnDef<Pack>[] = [
   },
 ];
 export function Packages({ preview = false }: { preview?: boolean }) {
-  const { A, filtered, exportCsv } = useFleet();
+  const { health, A, filtered, exportCsv } = useFleet();
   const open = useDetail();
   const { state, update, q, search } = useFilters();
   const filter = state.filter ?? "all";
   const items = useMemo(() => filtered(q, filter), [q, filter, filtered]);
   const short = preview && !q && filter === "all";
 
-  const table = useDataTable(items, columns, { id: "n", desc: false }, preview);
+  const packageColumns = useMemo<ColumnDef<Pack>[]>(
+    () => [
+      columns[0],
+      {
+        id: "health",
+        header: "Health",
+        accessorFn: (p) => healthOrder.indexOf(health[p.n].state),
+        sortDescFirst: false,
+        cell: ({ row }) => <HealthBadge state={health[row.original.n].state} />,
+      },
+      ...columns.slice(1),
+    ],
+    [health],
+  );
+  const table = useDataTable(items, packageColumns, { id: "n", desc: false }, preview);
   return (
     <Panel
       title={
@@ -154,7 +169,7 @@ export function Packages({ preview = false }: { preview?: boolean }) {
               title={
                 <span className="flex items-center justify-between gap-2">
                   {p.n}
-                  <State commit={p.history[0]} />
+                  <HealthBadge state={health[p.n].state} />
                 </span>
               }
               sub={

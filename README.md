@@ -43,6 +43,18 @@ PyFleet groups evidence by PR and links directly to the affected runs. It checks
 
 The queue also includes default branch checks, weekly audit findings and package coverage below the configured target. A missing measurement after successful CI is a review item. Failed or pending CI does not generate an extra missing coverage alert. The queue is read-only and reflects the last successful refresh.
 
+## Package health
+
+Sort [Packages by health](https://klaasnicolaas.github.io/python-maintenance/packages/?sort=health) and select a package to inspect its evidence. The first matching state wins, in this order.
+
+- **Needs attention** applies when the latest default branch checks fail or return an error, or coverage is below the repository minimum. Meeting the minimum counts as passing.
+- **Review** flags findings in the weekly audit or more than 90 UTC calendar days without a default branch commit. This includes automated commits. A quiet package may be stable.
+- **Unknown** marks missing measurements, unavailable checks, missing or invalid dates, or an audit older than 14 days. Previous findings stay visible when the audit is stale.
+- **Pending** indicates checks that are expected or running.
+- **Healthy** requires all four signals to pass.
+
+Ages are measured at snapshot time. The [incomplete data filter](https://klaasnicolaas.github.io/python-maintenance/packages/?filter=incomplete) also includes packages with another, higher-priority state. The Action Center tracks open PRs independently of default branch health.
+
 ## Routes and data
 
 TanStack Router stores searches, filters, sorting and the current detail sheet in the URL. Try [a package](https://klaasnicolaas.github.io/python-maintenance/packages/?package=antwerpen), [a dependency](https://klaasnicolaas.github.io/python-maintenance/dependencies/?dependency=aiohttp) or [an epic](https://klaasnicolaas.github.io/python-maintenance/maintenance/?epic=51). Existing hash bookmarks redirect to the corresponding routes.

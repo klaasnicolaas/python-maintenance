@@ -12,6 +12,7 @@ import { Badge } from "./badge";
 import { Button } from "./button";
 import type { Detail } from "./common";
 import { History, Link, Pulls, Row, State, useDetail } from "./common";
+import { PackageHealth } from "./health";
 import { dt, gh, hist, pct, repo, useFleet } from "./model";
 import { Progress } from "./progress";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./sheet";
@@ -21,7 +22,6 @@ function PackageDetails({ p }: { p: Pack }) {
   const open = useDetail();
   return (
     <>
-      <State commit={p.history[0]} />
       <p>{p.desc}</p>
       <div className="flex flex-wrap gap-2">
         <Link href={repo(p)}>Repository</Link>
@@ -41,6 +41,7 @@ function PackageDetails({ p }: { p: Pack }) {
           </Link>
         )}
       </div>
+      <PackageHealth p={p} />
       <div className="grid grid-cols-2 gap-3">
         {[
           ["Coverage", pct(p.cov), `Minimum ${p.min}%`],
@@ -59,21 +60,13 @@ function PackageDetails({ p }: { p: Pack }) {
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-between">
-        <h2>CI on main</h2>
-        {p.job ? <Link href={p.job}>Test log</Link> : "No test log"}
-      </div>
+      <h2>CI on main</h2>
       <History p={p} n={40} />
       <p>
         {hist(p)} of {p.history.length} commits passed · Latest on the right
         <br />
         Python {p.matrix.join(" / ")}
       </p>
-      {p.findings.length > 0 && (
-        <div>
-          {p.findings.join(" · ")} <Link href={`${gh}/.github/issues/30`}>Audit</Link>
-        </div>
-      )}
       {p.prs.length > 0 && (
         <>
           <h2>Open pull requests</h2>
