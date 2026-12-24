@@ -10,6 +10,10 @@ export const reportSchema = z.strictObject({
 export type Report = z.infer<typeof reportSchema>;
 export const filters = {
   all: "All packages",
+  recommended: "Release recommended",
+  blocked: "Release blocked",
+  review: "Review changes",
+  maintenance: "Maintenance only",
   source: "Source changes",
   ahead: "Ahead of tag",
   identical: "Up to date",
@@ -19,11 +23,33 @@ export const filters = {
   draft: "Draft release PRs",
   local: "Local release drafts",
 };
+function decision(p: Pack) {
+  const d = p.comparison;
+  if (d.state === "identical") return { status: "maintenance", reason: "" };
+  if (d.state !== "ahead" || d.partial || d.sourceFiles == null)
+    return { status: "review", reason: "Verify release history." };
+  if (["FAILURE", "ERROR"].includes(p.history[0][2]))
+    return { status: "blocked", reason: "Default branch checks failed." };
+  if (p.pypi?.status !== "verified" || p.pypi.version !== p.release.replace(/^v/i, ""))
+    return { status: "review", reason: "Verify the PyPI release." };
+  if (!p.audit) return { status: "review", reason: "Wheel comparison unavailable." };
+  if (p.audit.status === "recommended" && p.history[0][2] !== "SUCCESS")
+    return { status: "review", reason: "Awaiting successful checks." };
+  return {
+    status: p.audit.status ?? "review",
+    reason: p.audit.reason ?? (p.audit.status ? "" : "New package changes need review."),
+  };
+}
 export function classify(p: Pack, report?: Report) {
   const diff = p.comparison;
   const pulls = p.prs.filter((pr) => pr.releasePR);
   const local = report?.counts[`python-${p.n}`];
+  const { status, reason } = decision(p);
   const flags = {
+    recommended: status === "recommended",
+    blocked: status === "blocked",
+    review: status === "review",
+    maintenance: status === "maintenance",
     all: true,
     source: (diff.sourceFiles ?? 0) > 0,
     ahead: (diff.ahead ?? 0) > 0,
@@ -49,5 +75,10 @@ export function classify(p: Pack, report?: Report) {
         ? "Check files"
         : "Other changes",
   }[diff.state];
-  return { p, pulls, flags, label, local };
+  const priority = flags.recommended ? 0 : flags.blocked ? 1 : flags.review ? 2 : 3;
+  const badge =
+    diff.state === "ahead" && !flags.unknown
+      ? ["Recommended", "Blocked", "Review", "Maintenance"][priority]
+      : label;
+  return { p, pulls, flags, label: badge, local, reason, priority };
 }

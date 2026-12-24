@@ -91,9 +91,13 @@ CI retains quality reports for seven days. Scheduled refreshes run browser check
 
 ## Release planning
 
-[Releases](https://klaasnicolaas.github.io/python-maintenance/releases/) compares the commit behind each latest published GitHub release with a fixed default branch head. Open a row to compare commits on GitHub. Counts include maintenance commits. The source filter highlights changes to `src/`, including renamed files. Check build metadata and dependencies separately. A capped file list is marked incomplete. New packages, missing comparisons, divergent histories and matching tags remain distinct.
+[Releases](https://klaasnicolaas.github.io/python-maintenance/releases/) compares the commit behind each latest published GitHub release with a fixed default branch head. Open a package to compare commits, Python requirements, dependencies and changed files. For packages ahead of their tag, PyFleet checks a single verified PyPI wheel against the Git tree at the recorded commit. It checks the download digest and reads the archive in memory without importing package code.
 
-The summary counts packages. A package can appear in more than one group. Release PRs are identified by common release titles, branch names and labels, so custom conventions may need manual review. Draft PRs and ordinary release PRs have separate filters. A Release Drafter run only shows workflow status.
+The four cards count packages once. Failed branch checks block a recommendation. Missing evidence, incomplete comparisons and unreviewed changes require review. Matching tags appear under maintenance. The source and release PR filters remain available in the dropdown.
+
+After reviewing the diff, update the package entry in `release_reviews.json` with the `audit.fingerprint` from the generated `public/data.json`, a short English reason and a status (`recommended`, `blocked`, `review` or `maintenance`). The decision expires when the release commit, wheel digest, source files, Python requirement or runtime dependencies change. Documentation and CI edits alone preserve it.
+
+Release PRs are identified by common release titles, branch names and labels, so custom conventions may need manual review. Draft PRs and ordinary release PRs have separate filters. A Release Drafter run only shows workflow status.
 
 Unpublished GitHub releases stay private. To view draft counts, run `python3 drafts.py > ~/pyfleet-drafts.json` locally with an authorised GitHub CLI account and load that file in the Releases page. Keep it outside the checkout. The report contains a timestamp and counts only. Insufficient access and truncated results are unknown. The browser reads the file in memory and discards it when you leave the page. CI never generates this report. PyFleet has no publishing action.
 

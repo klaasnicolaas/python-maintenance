@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { snapshot } from "../src/schema";
 
@@ -80,7 +81,8 @@ test("compare published refs and keep release draft counts local", async ({
   await expect(page.getByText("No release", { exact: true })).toBeVisible();
   await expect(page.getByText("Up to date", { exact: true })).toBeVisible();
   await expect(page.getByText("Unavailable", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Draft release PRs/ }).click();
+  await page.getByRole("combobox", { name: "Release status" }).click();
+  await page.getByRole("option", { name: "Draft release PRs" }).click();
   await page.getByText(first.n, { exact: true }).click();
   await expect(page).toHaveURL(/project=/);
   await page.reload();
@@ -99,4 +101,63 @@ test("compare published refs and keep release draft counts local", async ({
   await expect(page.getByText("3 local drafts", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Load a report below to view local drafts.")).toBeVisible();
+});
+
+test("review metadata-only changes and filter by decision", async ({
+  page,
+  request,
+}, info) => {
+  const d = snapshot.parse(await (await request.get("data.json")).json());
+  d.packs = d.packs.slice(0, 4);
+  for (const [index, p] of d.packs.entries()) {
+    p.comparison = {
+      state: "ahead",
+      base: "abc",
+      head: "def",
+      partial: false,
+      sourceFiles: 0,
+      ahead: 1,
+      commits: [],
+    };
+    p.history[0][2] = "SUCCESS";
+    p.release = "v1";
+    p.pypi = { status: "verified", version: "1", requires: ">=3.12", python: [] };
+    p.audit = {
+      files: [],
+      removed: ["pytz"],
+      added: ["tzdata"],
+      python: ">=3.12",
+      status: (["recommended", "recommended", undefined, "maintenance"] as const)[index],
+    };
+  }
+  d.packs[1].history[0][2] = "FAILURE";
+  await page.route("**/data.json", (r) => r.fulfill({ json: d }));
+  await page.goto("releases/");
+  for (const name of [
+    "Release recommended",
+    "Release blocked",
+    "Review changes",
+    "Maintenance only",
+  ]) {
+    await expect(page.getByRole("button", { name: `${name} 1` })).toBeVisible();
+  }
+  await expect(page.getByText("Blocked", { exact: true })).toBeVisible();
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await page.getByLabel("Toggle colour theme").click();
+    const result = await new AxeBuilder({ page })
+      .include('[data-slot="badge"]')
+      .withRules(["color-contrast"])
+      .analyze();
+    expect(result.violations).toEqual([]);
+  }
+  await page.getByRole("button", { name: /Release recommended/ }).click();
+  await expect(page).toHaveURL(/release=recommended/);
+  await page.getByText(d.packs[0].n, { exact: true }).click();
+  await expect(page.getByText("Package files · Identical")).toBeVisible();
+  await expect(page.getByText("tzdata", { exact: true })).toBeVisible();
+  await expect(page.getByText("pytz", { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  await page.screenshot({ path: info.outputPath("decision.png") });
 });

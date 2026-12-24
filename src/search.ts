@@ -12,6 +12,10 @@ export const params = z.object({
     .catch(undefined),
   release: z
     .enum([
+      "recommended",
+      "blocked",
+      "review",
+      "maintenance",
       "all",
       "source",
       "ahead",

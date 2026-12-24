@@ -1,0 +1,137 @@
+{
+  "antwerpen": {
+    "fingerprint": "c74520ed34e797b8b6abaa9fa21b6e0fd687a17515c01b1bfb0088baf20cf717",
+    "status": "maintenance",
+    "reason": "Python and dependency bounds only."
+  },
+  "arnhem": {
+    "fingerprint": "7dc03efc7fbbe0cf63f3489761430e5dd4672288d9d0062bcf5cee05320d8986",
+    "status": "maintenance",
+    "reason": "Python and dependency bounds only."
+  },
+  "autarco": {
+    "fingerprint": "eab9b19d42d8a848c302d419cb5b0cc92088487866661767ff1de92ef4ed6c16",
+    "status": "maintenance",
+    "reason": "Dependency bounds only."
+  },
+  "brussel": {
+    "fingerprint": "afab49cbd098f7d3b8aab7decf7d2eea70daeca2b0343c9d0379b2c0a878b4ce",
+    "status": "review",
+    "reason": "Version lookup and internal cleanup."
+  },
+  "dresden": {
+    "fingerprint": "99b714ca52fe26274b3d95de9993f081243b4eefbaa95f047b59995b6c49f80e",
+    "status": "recommended",
+    "reason": "Corrects Berlin winter and summer offsets."
+  },
+  "dusseldorf": {
+    "fingerprint": "d64873b2dd679857dc4ed7ab4b326d00e437558269ed2621a2bf155a6b91b35c",
+    "status": "recommended",
+    "reason": "Fixes clean installs and reports updates in UTC."
+  },
+  "easyenergy": {
+    "fingerprint": "692dc532acd513bf4a259285a95fec8951bf78538c2eb2fb449ac9eea1008040",
+    "status": "maintenance",
+    "reason": "No runtime changes."
+  },
+  "eindhoven": {
+    "fingerprint": "2800bf4570ad21423d72aaec9e00c309b977e3b62b9bcd11fc558f232a952c50",
+    "status": "maintenance",
+    "reason": "Dependency bounds only."
+  },
+  "eiswarnung": {
+    "fingerprint": "0c02b8c8fb89cbfe729acc403314489b81408468abfe1e8c8b1d91774c623807",
+    "status": "recommended",
+    "reason": "Corrects Berlin winter and summer offsets."
+  },
+  "energyzero": {
+    "fingerprint": "9984735e383142274898ba70a86488c154b18aa28405c0277878f7f331a09a55",
+    "status": "maintenance",
+    "reason": "Python requirement only."
+  },
+  "gridnet": {
+    "fingerprint": "01ab19bcb15b29c23e44580e847770a4036299acceae72d4437fe6431a0a359b",
+    "status": "maintenance",
+    "reason": "Dependency bounds only."
+  },
+  "hamburg": {
+    "fingerprint": "d0c2991adb5f950ce1edee3f7a7eebe32adb27cf97ceb749b6fb1ebfaa42a240",
+    "status": "recommended",
+    "reason": "Adds tzdata for systems without a time zone database."
+  },
+  "koeln": {
+    "fingerprint": "37137711f9ef2c32c96bd255458538a4f3d0bab2f0f3ed621da22fe6463ac7e9",
+    "status": "maintenance",
+    "reason": "Python and dependency bounds only."
+  },
+  "liege": {
+    "fingerprint": "033e8bdf0846996524ce0ef4fc0d0bb41fd1eafdc9acb9b93645b65e5541474f",
+    "status": "recommended",
+    "reason": "Uses UTC and preserves records with missing dates."
+  },
+  "muenster": {
+    "fingerprint": "4b98407889a84fe2aae4398f2c487d62de1a7bda2b99cbda3f01e19d68e65983",
+    "status": "review",
+    "reason": "Coordinate casts and internal cleanup."
+  },
+  "namur": {
+    "fingerprint": "ccdf7132c72cfb6ebb9ef332ae7988c7e6e50f7d3bda237eab6ea8afcb05d126",
+    "status": "maintenance",
+    "reason": "Python and dependency bounds only."
+  },
+  "nednl": {
+    "fingerprint": "04e95a7c71021634295b8226f238b8ac7564421253186c263d8f855a40b1b95c",
+    "status": "maintenance",
+    "reason": "Dependency bounds only."
+  },
+  "odp-amsterdam": {
+    "fingerprint": "232a73df3509bac14e24480755f11bee154da4dc003ce5217fc751abb0cfbb9d",
+    "status": "maintenance",
+    "reason": "Python and dependency bounds only."
+  },
+  "odp-gent": {
+    "fingerprint": "30a81d179fd62f4f4c7e5f05c8f070cb4a069542f97701f20c1cb2d1ff83715f",
+    "status": "maintenance",
+    "reason": "Python and dependency bounds only."
+  },
+  "odp-stockholm": {
+    "fingerprint": "605a187a0f5240f1d1cad9aedf417f01cac2946eb25ace2e0558708386aa6724",
+    "status": "maintenance",
+    "reason": "Python and dependency bounds only."
+  },
+  "omnikinverter": {
+    "fingerprint": "b82bfe3dfdf0f49b191c86c8d1bcd92a7a4b610c89cf1dd634b172d4c05f1dbc",
+    "status": "recommended",
+    "reason": "Adds support for IGEN Wi-Fi loggers."
+  },
+  "p1monitor": {
+    "fingerprint": "f4be0b4bea67a88d5e04afd9c4839fd05bca5b7ebd902c6040d53d3c5709941d",
+    "status": "review",
+    "reason": "Check string output after the StrEnum migration."
+  },
+  "powerfox": {
+    "fingerprint": "dc2e23d915941db314d540e55a3de545951bbcaad169634ec0adb42eb2b0fa74",
+    "status": "maintenance",
+    "reason": "Dependency bounds only."
+  },
+  "solcast-pv": {
+    "fingerprint": "f82c1232c0fbbd47ae13ebff699bd3ea4880ff4b8f097eb56a0eefd85337e07c",
+    "status": "maintenance",
+    "reason": "Python and dependency bounds only."
+  },
+  "spoolman": {
+    "fingerprint": "7493c9ba8db6d7735fe76950e202cda1387316882371cd09dee2219dbd125294",
+    "status": "recommended",
+    "reason": "Adds HTTPS support."
+  },
+  "weerlive": {
+    "fingerprint": "e6425c6ca6471cbc4adee3a41a5e7b4dbb828e412734714f389789993a584928",
+    "status": "maintenance",
+    "reason": "Dependency bounds only."
+  },
+  "zurich": {
+    "fingerprint": "4cc3deef66e13f96e1aa46fb4257b7df33d8406d453bc07b1f39a441df4580e9",
+    "status": "review",
+    "reason": "Version lookup and internal cleanup."
+  }
+}
