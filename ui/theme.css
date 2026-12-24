@@ -80,7 +80,7 @@
 }
 @media (max-width: 767px) {
   html {
-    scroll-padding-bottom: 84px;
+    scroll-padding-top: 76px;
   }
   [data-slot="button"],
   [data-slot="input"],
