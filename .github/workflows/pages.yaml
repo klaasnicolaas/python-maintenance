@@ -28,10 +28,9 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.15.0"
-      - name: Check collector and dashboard
+      - name: Check collector
         run: |
           python -m unittest
-          node --check web/app.js
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.ref == 'refs/heads/main'
         with:
@@ -42,6 +41,10 @@ jobs:
         run: python -u collect.py
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Bundle dashboard components
+        run: |
+          npm ci --ignore-scripts
+          npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

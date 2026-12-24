@@ -15,12 +15,18 @@ Only the web assets and generated data.js are deployed. The browser needs no cre
 
 ## Local preview
 
-Use Python 3.14 or newer and an authenticated GitHub CLI with read access to public repositories.
+Use Node.js 24, Python 3.14 or newer and an authenticated GitHub CLI with read access to public repositories.
 
 ```sh
 python3 -m unittest
 python3 collect.py
+npm ci --ignore-scripts
+npm run build
 python3 -m http.server --directory _site --bind 127.0.0.1 8000
 ```
 
 Open [localhost](http://127.0.0.1:8000/).
+
+## Interface
+
+The dashboard uses React and [shadcn/ui](https://ui.shadcn.com/) with Tailwind CSS. Button, Badge, Card, Sheet, Table, Input, Native Select and Chart come from the New York registry with local imports. See [the upstream license](ui/LICENSE.md). The build bundles all browser dependencies locally.

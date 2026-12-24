@@ -1,0 +1,203 @@
+import { useState } from "react";
+import { Button } from "./button";
+import { Badge } from "./badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./table";
+import {
+  Panel,
+  Tools,
+  Select,
+  Empty,
+  Row,
+  State,
+  History,
+  useDetail,
+} from "./common";
+import { A, cols, filterNames, pct, filtered, exportCsv } from "./model";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Download,
+  ArrowRight,
+} from "lucide-react";
+
+export function Packages({ mode, preview = false }) {
+  const open = useDetail();
+  const [q, search] = useState(""),
+    [filter, setFilter] = useState(mode === "pr" ? "pr" : "all");
+  const [sort, setSort] = useState(Object.hasOwn(cols, mode) ? mode : "n");
+  const [dir, direction] = useState(
+    ["stars", "deps", "tests"].includes(mode) ? -1 : 1,
+  );
+  function change(key) {
+    direction(key === sort ? -dir : ["ci", "n", "cov"].includes(key) ? 1 : -1);
+    setSort(key);
+  }
+  const items = filtered(q, filter, sort, dir),
+    short = preview && !q && filter === "all",
+    rows = short ? items.slice(0, 6) : items;
+  const arrow = dir === 1 ? <ArrowUp /> : <ArrowDown />;
+  return (
+    <Panel
+      title={
+        <>
+          Pakketten <Badge variant="secondary">{items.length}</Badge>
+        </>
+      }
+      action={
+        <Tools q={q} search={search} hint="Zoek pakket…">
+          <Select
+            label="Filter pakketten"
+            value={filter}
+            set={setFilter}
+            options={filterNames}
+          />
+          {!preview && (
+            <Button
+              variant="outline"
+              aria-label="Exporteer CSV"
+              onClick={() => exportCsv(items)}
+            >
+              <Download />
+              CSV
+            </Button>
+          )}
+        </Tools>
+      }
+    >
+      {!items.length ? (
+        <Empty
+          reset={() => {
+            search("");
+            setFilter("all");
+          }}
+        />
+      ) : (
+        <>
+          <div className="lg:hidden">
+            <div className="flex items-center gap-2 pb-2 border-b">
+              <span className="mr-auto text-muted-foreground">Sorteer op</span>
+              <Select
+                label="Sorteer op"
+                options={cols}
+                value={sort}
+                set={change}
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-11"
+                aria-label="Keer volgorde om"
+                onClick={() => direction(-dir)}
+              >
+                {arrow}
+              </Button>
+            </div>
+            <div className="divide-y">
+              {rows.map((p) => (
+                <Row
+                  key={p.n}
+                  onClick={() => open("package", p)}
+                  title={
+                    <span className="flex items-center justify-between gap-2">
+                      {p.n}
+                      <State commit={p.history[0]} />
+                    </span>
+                  }
+                  sub={
+                    <>
+                      {p.release || "—"} · {pct(p.cov)} coverage ·{" "}
+                      {p.tests ?? "—"} tests
+                      {(p.prs.length > 0 ||
+                        ["stars", "deps", "prs"].includes(sort)) && (
+                        <span className="block mt-1">
+                          {p.stars} sterren · {p.deps.length} runtime ·{" "}
+                          {p.prs.length} PR’s
+                        </span>
+                      )}
+                      {sort === "ci" && <History p={p} />}
+                    </>
+                  }
+                />
+              ))}
+            </div>
+          </div>
+          <div className="hidden lg:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {Object.entries(cols).map(([k, t]) => (
+                    <TableHead
+                      key={k}
+                      aria-sort={
+                        sort !== k
+                          ? undefined
+                          : dir === 1
+                            ? "ascending"
+                            : "descending"
+                      }
+                    >
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="px-0 has-[>svg]:px-0"
+                        onClick={() => change(k)}
+                      >
+                        {t}
+                        {k === sort ? (
+                          arrow
+                        ) : (
+                          <ArrowUpDown className="opacity-40" />
+                        )}
+                      </Button>
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((p) => (
+                  <TableRow
+                    className="cursor-pointer"
+                    key={p.n}
+                    onClick={() => open("package", p)}
+                  >
+                    <TableCell>
+                      <Button variant="link" className="p-0">
+                        {p.n}
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{p.release || "—"}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <History p={p} />
+                    </TableCell>
+                    <TableCell>{pct(p.cov)}</TableCell>
+                    <TableCell>{p.tests ?? "—"}</TableCell>
+                    <TableCell>{p.stars}</TableCell>
+                    <TableCell>{p.deps.length}</TableCell>
+                    <TableCell>{p.prs.length}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      )}
+      {short && (
+        <Button variant="ghost" className="w-full border-t mt-2" asChild>
+          <a href="#pakketten">
+            Alle {A.length} pakketten bekijken <ArrowRight />
+          </a>
+        </Button>
+      )}
+    </Panel>
+  );
+}
