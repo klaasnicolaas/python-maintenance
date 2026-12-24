@@ -212,15 +212,9 @@ export function Releases() {
                       </span>
                       <span className="flex flex-wrap gap-1 max-sm:max-w-32 justify-end">
                         <Badge
-                          variant="secondary"
+                          variant={flags.blocked ? "destructive" : "secondary"}
                           className={
-                            flags.review
-                              ? "warning"
-                              : flags.blocked
-                                ? "text-destructive"
-                                : flags.recommended
-                                  ? "success"
-                                  : ""
+                            flags.review ? "warning" : flags.recommended ? "success" : ""
                           }
                         >
                           {label}

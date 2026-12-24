@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { snapshot } from "../src/schema";
 
@@ -139,6 +140,15 @@ test("review metadata-only changes and filter by decision", async ({
     "Maintenance only",
   ]) {
     await expect(page.getByRole("button", { name: `${name} 1` })).toBeVisible();
+  }
+  await expect(page.getByText("Blocked", { exact: true })).toBeVisible();
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await page.getByLabel("Toggle colour theme").click();
+    const result = await new AxeBuilder({ page })
+      .include('[data-slot="badge"]')
+      .withRules(["color-contrast"])
+      .analyze();
+    expect(result.violations).toEqual([]);
   }
   await page.getByRole("button", { name: /Release recommended/ }).click();
   await expect(page).toHaveURL(/release=recommended/);
