@@ -1,15 +1,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import { launch } from "chrome-launcher";
+
 import lighthouse from "lighthouse";
 
-const chrome = await launch({
-  chromePath: chromium.executablePath(),
-  chromeFlags: ["--headless", "--disable-dev-shm-usage"],
-});
+const port = 9222;
+const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
 try {
   const result = await lighthouse("http://127.0.0.1:4174/python-maintenance/", {
-    port: chrome.port,
+    port,
     onlyCategories: ["performance", "accessibility", "best-practices"],
     output: "html",
   });
@@ -27,5 +25,5 @@ try {
     if (score === null || score < min) process.exitCode = 1;
   }
 } finally {
-  await chrome.kill();
+  await browser.close();
 }
