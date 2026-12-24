@@ -26,7 +26,21 @@ const pulls = z
       .optional(),
   })
   .array();
+const count = num.int().nonnegative().nullable();
+const registry = z.discriminatedUnion("status", [
+  z.object({ status: z.enum(["unavailable", "unverified", "not_found"]) }),
+  z.object({
+    status: z.literal("verified"),
+    version: str,
+    requires: str.nullable(),
+    python: strings,
+    downloads: z
+      .object({ fetched: z.iso.date(), day: count, week: count, month: count })
+      .optional(),
+  }),
+]);
 const pack = z.object({
+  pypi: registry.optional().catch(undefined),
   repositoryId: z.string().regex(/^[a-zA-Z0-9_=-]+$/),
   n: str,
   name: str,

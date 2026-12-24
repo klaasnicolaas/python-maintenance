@@ -52,6 +52,7 @@ for (const title of [
   "Trends",
   "Releases",
   "Packages",
+  "PyPI",
   "Maintenance",
   "Dependencies",
 ]) {
@@ -126,7 +127,7 @@ test("grouped navigation at the desktop breakpoint", async ({ page }, info) => {
     await planning.press("Enter");
   } else {
     await page.getByLabel("Open navigation").click();
-    await expect(nav.getByRole("link")).toHaveCount(7);
+    await expect(nav.getByRole("link")).toHaveCount(8);
   }
   await expect(nav.getByRole("link", { name: /Releases/ })).toHaveAttribute(
     "aria-current",

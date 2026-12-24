@@ -1,4 +1,4 @@
-import { Link as RouteLink } from "@tanstack/react-router";
+import { Link as RouteLink, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import type { Pack } from "../src/schema";
@@ -12,12 +12,16 @@ import { Badge } from "./badge";
 import { Button } from "./button";
 import type { Detail } from "./common";
 import { History, Link, Pulls, Row, State, useDetail } from "./common";
+import { Distribution } from "./distribution";
 import { PackageHealth } from "./health";
 import { dt, gh, hist, pct, repo, useFleet } from "./model";
 import { Progress } from "./progress";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./sheet";
 
 function PackageDetails({ p }: { p: Pack }) {
+  const registry = useRouterState({
+    select: (s) => s.matches.at(-1)?.routeId === "/pypi",
+  });
   const { E, titles, prs } = useFleet();
   const open = useDetail();
   return (
@@ -41,7 +45,9 @@ function PackageDetails({ p }: { p: Pack }) {
           </Link>
         )}
       </div>
+      {registry && <Distribution p={p} />}
       <PackageHealth p={p} />
+      {!registry && <Distribution p={p} />}
       <div className="grid grid-cols-2 gap-3">
         {[
           ["Coverage", pct(p.cov), `Minimum ${p.min}%`],
