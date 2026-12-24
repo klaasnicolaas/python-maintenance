@@ -2,7 +2,7 @@
  "2026-12-24": {
   "coverage": 100,
   "tests": 7,
-  "ci": "SUCCESS",
+  "ci": "PENDING",
   "stars": 0,
   "dependencies": [
    "dev: aresponses==3.1.0",
