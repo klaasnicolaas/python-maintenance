@@ -74,10 +74,16 @@ for (const title of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBe(true);
-    if (title === "Overview")
-      await expect(page.locator("header")).toHaveScreenshot("header.png", {
+    if (title === "Overview") {
+      // Desktop navigation text has different font metrics on macOS and Linux.
+      const snapshot =
+        process.platform === "darwin" && info.project.name === "1300"
+          ? "header-darwin.png"
+          : "header.png";
+      await expect(page.locator("header")).toHaveScreenshot(snapshot, {
         maxDiffPixelRatio: 0.025,
       });
+    }
     await page.screenshot({ path: info.outputPath("page.png") });
     for (const theme of ["light", "dark"]) {
       if (theme === "dark") await page.getByLabel("Toggle colour theme").click();
