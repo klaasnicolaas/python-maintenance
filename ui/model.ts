@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { buildQueue } from "../src/actions";
 import { type Commit, type Pack, type Snapshot, snapshot } from "../src/schema";
 
 const gh = "https://github.com/klaasnicolaas",
@@ -13,6 +14,7 @@ const fmt = (x: number) => x.toLocaleString("en-GB", { maximumFractionDigits: 2 
     });
 const nav = {
   overview: ["Overview", "layout-dashboard"],
+  actions: ["Action Center", "list-todo"],
   packages: ["Packages", "package"],
   maintenance: ["Maintenance", "list-checks"],
   dependencies: ["Dependencies", "workflow"],
@@ -46,6 +48,12 @@ function makeModel(data: Snapshot) {
   const A = data.packs,
     E = data.epics;
   const titles: Record<number, string> = {
+    52: "Action Center",
+    53: "Historical data",
+    54: "Release management",
+    55: "Package health",
+    56: "PyPI integration",
+    57: "GitHub integration",
     51: "Modernise PyFleet",
     50: "PyFleet on GitHub Pages",
     47: "Automatic epic tracking",
@@ -81,7 +89,8 @@ function makeModel(data: Snapshot) {
   const passed = A.filter((p) => p.cov != null && p.cov >= p.min).length;
   const issues =
     A.filter((p) => p.findings.length).length + Number(data.templateFindings.length > 0);
-  const healthy = green === A.length && !issues && !bots && passed === A.length;
+  const queue = buildQueue(data, gh);
+  const healthy = queue.length === 0;
   const checkedAt = new Date(data.updated).toLocaleString("en-GB", {
     day: "numeric",
     month: "short",
@@ -204,6 +213,7 @@ function makeModel(data: Snapshot) {
     passed,
     issues,
     healthy,
+    queue,
     checkedAt,
     sameCodecov,
     sameMock,

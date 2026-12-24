@@ -12,6 +12,7 @@ import {
   Database,
   LayoutDashboard,
   ListChecks,
+  ListTodo,
   Menu,
   Moon,
   Package,
@@ -49,6 +50,7 @@ import {
 type View = keyof typeof nav;
 const paths = {
   overview: "/",
+  actions: "/actions/",
   packages: "/packages/",
   dependencies: "/dependencies/",
   maintenance: "/maintenance/",
@@ -56,6 +58,7 @@ const paths = {
 const views = Object.keys(nav) as View[];
 const icons = {
   overview: LayoutDashboard,
+  actions: ListTodo,
   packages: Package,
   maintenance: ListChecks,
   dependencies: Workflow,
@@ -157,7 +160,7 @@ function MobileNavigation({ view }: { view: View }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!visible) return;
-    const desktop = matchMedia("(min-width: 48rem)");
+    const desktop = matchMedia("(min-width: 64rem)");
     const close = () => setVisible(false);
     desktop.addEventListener("change", close);
     window.addEventListener("hashchange", close);
@@ -173,7 +176,7 @@ function MobileNavigation({ view }: { view: View }) {
           variant="ghost"
           size="icon"
           aria-label="Open navigation"
-          className="md:hidden size-11 -mr-2"
+          className="lg:hidden size-11 -mr-2"
         >
           <Menu className="size-5" />
         </Button>
@@ -339,6 +342,7 @@ export function App() {
   }, [dark]);
   const subtitle = {
     overview: `Maintenance for ${A.length} Python packages and the template.`,
+    actions: "Prioritised checks, reviews and maintenance across the fleet.",
     packages: "Compare releases, coverage and CI on main.",
     maintenance: `${closed.length} completed epics · ${opened.length} open`,
     dependencies: "Compare version requirements with the template.",
@@ -354,11 +358,11 @@ export function App() {
           >
             <Brand />{" "}
           </RouteLink>
-          <span aria-hidden className="hidden md:block h-6 w-px bg-border" />
+          <span aria-hidden className="hidden lg:block h-6 w-px bg-border" />
           <NavigationMenu
             aria-label="Main navigation"
             viewport={false}
-            className="hidden md:flex"
+            className="hidden lg:flex"
           >
             <NavigationMenuList>
               {views.map((id) => {
@@ -378,7 +382,7 @@ export function App() {
                         {" "}
                         <Icon
                           aria-hidden
-                          className="size-5 text-current md:size-4 md:max-lg:hidden"
+                          className="size-5 text-current md:size-4 md:max-xl:hidden"
                         />
                         {label}
                       </RouteLink>

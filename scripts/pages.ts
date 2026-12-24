@@ -22,7 +22,7 @@ rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 for (const name of ["assets", "data.json", "favicon.svg"])
   cpSync(`dist/client/${name}`, `${output}/${name}`, { recursive: true });
-for (const route of ["", "maintenance", "packages", "dependencies"]) {
+for (const route of ["", "actions", "maintenance", "packages", "dependencies"]) {
   const dir = `${output}/${route}`;
   mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/index.html`, html);

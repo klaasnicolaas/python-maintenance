@@ -45,14 +45,26 @@ test("navigation, sorting, filters and nested details", async ({
   await page.goto("dependencies/?dependency=aiohttp");
   await expect(dialog).toContainText("aiohttp");
 });
-for (const title of ["Overview", "Packages", "Maintenance", "Dependencies"]) {
+for (const title of [
+  "Overview",
+  "Action Center",
+  "Packages",
+  "Maintenance",
+  "Dependencies",
+]) {
   test(title, async ({ page }, info) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (msg) => {
       if (msg.type() === "error") errors.push(msg.text());
     });
-    await page.goto(title === "Overview" ? "./" : `${title.toLowerCase()}/`);
+    await page.goto(
+      title === "Action Center"
+        ? "actions/"
+        : title === "Overview"
+          ? "./"
+          : `${title.toLowerCase()}/`,
+    );
     await expect(page.locator("h1")).toHaveText(title);
     await expect(page).toHaveTitle(`${title} · PyFleet`);
     expect(
