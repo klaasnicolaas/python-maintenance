@@ -3,7 +3,13 @@ import { Button } from "./button";
 import { Badge } from "./badge";
 import { Card, CardHeader, CardTitle, CardContent } from "./card";
 import { Input } from "./input";
-import { NativeSelect, NativeSelectOption } from "./native-select";
+import {
+  Select as SelectRoot,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./select";
 import {
   ArrowUpRight,
   Search,
@@ -39,17 +45,30 @@ export function Panel({ title, action, children, className = "" }) {
 }
 export function Select({ label, options, value, set }) {
   return (
-    <NativeSelect
-      aria-label={label}
-      value={value}
-      onChange={(e) => set(e.target.value)}
-    >
-      {Object.entries(options).map(([v, t]) => (
-        <NativeSelectOption key={v} value={v}>
-          {t}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
+    <SelectRoot value={value} onValueChange={set}>
+      <SelectTrigger
+        aria-label={label}
+        className="max-w-full bg-card font-medium hover:border-primary/50 data-[state=open]:border-primary data-[state=open]:ring-2 data-[state=open]:ring-primary/15"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent
+        position="popper"
+        align="start"
+        collisionPadding={12}
+        className="rounded-xl shadow-lg"
+      >
+        {Object.entries(options).map(([v, t]) => (
+          <SelectItem
+            key={v}
+            value={v}
+            className="cursor-pointer rounded-lg max-md:min-h-11 data-[state=checked]:text-primary data-[state=checked]:font-medium"
+          >
+            {t}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </SelectRoot>
   );
 }
 export function Tools({ hint, q, search, children }) {

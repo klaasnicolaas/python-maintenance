@@ -68,8 +68,7 @@
     background: var(--canvas);
     @apply text-foreground antialiased text-sm tabular-nums;
   }
-  button,
-  select {
+  button {
     cursor: pointer;
   }
   h1 {
@@ -85,15 +84,11 @@
   }
   [data-slot="button"],
   [data-slot="input"],
-  [data-slot="native-select"] {
+  [data-slot="select-trigger"] {
     min-height: 44px;
   }
-  [data-slot="input"],
-  [data-slot="native-select"] {
+  [data-slot="input"] {
     font-size: 16px;
-  }
-  [data-slot="native-select-wrapper"] {
-    max-width: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -115,7 +110,7 @@
 }
 [data-slot="button"][data-variant="outline"],
 [data-slot="input"],
-[data-slot="native-select"] {
+[data-slot="select-trigger"] {
   border-radius: 9px;
   box-shadow: var(--shadow);
 }
@@ -225,7 +220,7 @@
   }
 }
 @media (min-width: 768px) {
-  [data-slot="native-select"] {
+  [data-slot="select-trigger"] {
     font-size: 13px;
     font-weight: 550;
     min-width: 120px;
