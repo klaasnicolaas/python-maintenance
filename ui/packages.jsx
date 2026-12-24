@@ -1,14 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "./button";
 import { Badge } from "./badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "./table";
+import { ColumnMenu, DataTable, useDataTable } from "./data-table";
+
 import {
   Panel,
   Tools,
@@ -19,33 +13,104 @@ import {
   History,
   useDetail,
 } from "./common";
-import { A, cols, filterNames, pct, filtered, exportCsv } from "./model";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Download,
-  Package,
-  Star,
-  ArrowRight,
-} from "lucide-react";
+import { A, hist, filterNames, pct, filtered, exportCsv } from "./model";
+import { Download, Package, Star, ArrowRight } from "lucide-react";
 
+import { Progress } from "./progress";
+const columns = [
+  {
+    accessorKey: "n",
+    header: "Package",
+    enableHiding: false,
+    sortDescFirst: false,
+    cell: ({ getValue }) => (
+      <Button variant="link" className="p-0 has-[>svg]:px-0">
+        <span className="brand rounded-lg p-1.5">
+          <Package className="size-4" />
+        </span>
+        {getValue()}
+      </Button>
+    ),
+  },
+  {
+    id: "release",
+    header: "Release",
+    accessorFn: (p) => p.date || undefined,
+    sortDescFirst: true,
+    cell: ({ row }) => (
+      <Badge variant="secondary">{row.original.release || "—"}</Badge>
+    ),
+  },
+  {
+    id: "ci",
+    header: "CI · 20 commits",
+    accessorFn: (p) => hist(p, 20),
+    sortDescFirst: false,
+    cell: ({ row }) => <History p={row.original} />,
+  },
+  {
+    id: "cov",
+    header: "Coverage",
+    accessorFn: (p) => p.cov ?? undefined,
+    sortingFn: "basic",
+    sortDescFirst: false,
+    cell: ({ getValue }) => (
+      <div className="flex items-center gap-2">
+        {getValue() != null && (
+          <Progress
+            aria-label="Coverage"
+            value={getValue()}
+            className="hidden xl:block w-14 h-1.5 bg-muted [&>div]:bg-(--heat)"
+          />
+        )}
+        {pct(getValue())}
+      </div>
+    ),
+  },
+  {
+    id: "tests",
+    header: "Tests",
+    accessorFn: (p) => p.tests ?? undefined,
+    sortDescFirst: true,
+    cell: ({ getValue }) => getValue() ?? "—",
+  },
+  {
+    accessorKey: "stars",
+    header: "Stars",
+    sortDescFirst: true,
+    cell: ({ getValue }) => (
+      <>
+        <Star className="inline size-3.5 text-muted-foreground mr-1" />
+        {getValue()}
+      </>
+    ),
+  },
+  {
+    id: "deps",
+    header: "Runtime",
+    accessorFn: (p) => p.deps.length,
+    sortDescFirst: true,
+  },
+  {
+    id: "prs",
+    header: "PRs",
+    accessorFn: (p) => p.prs.length,
+    sortDescFirst: true,
+  },
+];
 export function Packages({ mode, preview = false }) {
   const open = useDetail();
   const [q, search] = useState(""),
     [filter, setFilter] = useState(mode === "pr" ? "pr" : "all");
-  const [sort, setSort] = useState(Object.hasOwn(cols, mode) ? mode : "n");
-  const [dir, direction] = useState(
-    ["stars", "deps", "tests"].includes(mode) ? -1 : 1,
+  const items = useMemo(() => filtered(q, filter), [q, filter]);
+  const short = preview && !q && filter === "all";
+  const id = columns.some((c) => (c.id ?? c.accessorKey) === mode) ? mode : "n";
+  const table = useDataTable(
+    items,
+    columns,
+    { id, desc: ["stars", "deps", "tests"].includes(id) },
+    preview,
   );
-  function change(key) {
-    direction(key === sort ? -dir : ["ci", "n", "cov"].includes(key) ? 1 : -1);
-    setSort(key);
-  }
-  const items = filtered(q, filter, sort, dir),
-    short = preview && !q && filter === "all",
-    rows = short ? items.slice(0, 6) : items;
-  const arrow = dir === 1 ? <ArrowUp /> : <ArrowDown />;
   return (
     <Panel
       title={
@@ -61,11 +126,18 @@ export function Packages({ mode, preview = false }) {
             set={setFilter}
             options={filterNames}
           />
+          {!preview && <ColumnMenu table={table} />}
           {!preview && (
             <Button
               variant="outline"
               aria-label="Export CSV"
-              onClick={() => exportCsv(items)}
+              onClick={() =>
+                exportCsv(
+                  table
+                    .getPrePaginationRowModel()
+                    .rows.map((row) => row.original),
+                )
+              }
             >
               <Download />
               CSV
@@ -82,133 +154,40 @@ export function Packages({ mode, preview = false }) {
           }}
         />
       ) : (
-        <>
-          <div className="lg:hidden">
-            <div className="flex items-center gap-2 pb-2 border-b">
-              <span className="mr-auto text-muted-foreground">Sort by</span>
-              <Select
-                label="Sort by"
-                options={cols}
-                value={sort}
-                set={change}
-              />
-              <Button
-                variant="outline"
-                size="icon"
-                className="size-11"
-                aria-label="Reverse order"
-                onClick={() => direction(-dir)}
-              >
-                {arrow}
-              </Button>
-            </div>
-            <div className="divide-y">
-              {rows.map((p) => (
-                <Row
-                  key={p.n}
-                  onClick={() => open("package", p)}
-                  title={
-                    <span className="flex items-center justify-between gap-2">
-                      {p.n}
-                      <State commit={p.history[0]} />
+        <DataTable
+          label="Packages"
+          table={table}
+          onOpen={(p) => open("package", p)}
+          preview={preview}
+          limit={short ? 6 : undefined}
+          compact={(p, sort) => (
+            <Row
+              key={p.n}
+              onClick={() => open("package", p)}
+              title={
+                <span className="flex items-center justify-between gap-2">
+                  {p.n}
+                  <State commit={p.history[0]} />
+                </span>
+              }
+              sub={
+                <>
+                  {p.release || "—"} · {pct(p.cov)} coverage · {p.tests ?? "—"}{" "}
+                  tests
+                  {(p.prs.length > 0 ||
+                    ["stars", "deps", "prs"].includes(sort)) && (
+                    <span className="block mt-1">
+                      {p.stars} {p.stars === 1 ? "star" : "stars"} ·{" "}
+                      {p.deps.length} runtime · {p.prs.length}{" "}
+                      {p.prs.length === 1 ? "PR" : "PRs"}
                     </span>
-                  }
-                  sub={
-                    <>
-                      {p.release || "—"} · {pct(p.cov)} coverage ·{" "}
-                      {p.tests ?? "—"} tests
-                      {(p.prs.length > 0 ||
-                        ["stars", "deps", "prs"].includes(sort)) && (
-                        <span className="block mt-1">
-                          {p.stars} {p.stars === 1 ? "star" : "stars"} ·{" "}
-                          {p.deps.length} runtime · {p.prs.length}{" "}
-                          {p.prs.length === 1 ? "PR" : "PRs"}
-                        </span>
-                      )}
-                      {sort === "ci" && <History p={p} />}
-                    </>
-                  }
-                />
-              ))}
-            </div>
-          </div>
-          <div className="hidden lg:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {Object.entries(cols).map(([k, t]) => (
-                    <TableHead
-                      key={k}
-                      aria-sort={
-                        sort !== k
-                          ? undefined
-                          : dir === 1
-                            ? "ascending"
-                            : "descending"
-                      }
-                    >
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="px-0 has-[>svg]:px-0"
-                        onClick={() => change(k)}
-                      >
-                        {t}
-                        {k === sort ? (
-                          arrow
-                        ) : (
-                          <ArrowUpDown className="opacity-40" />
-                        )}
-                      </Button>
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((p) => (
-                  <TableRow
-                    className="cursor-pointer"
-                    key={p.n}
-                    onClick={() => open("package", p)}
-                  >
-                    <TableCell>
-                      <Button variant="link" className="p-0 has-[>svg]:px-0">
-                        <span className="brand rounded-lg p-1.5">
-                          <Package className="size-4" />
-                        </span>
-                        {p.n}
-                      </Button>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{p.release || "—"}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <History p={p} />
-                    </TableCell>
-                    <TableCell>
-                      {p.cov != null && (
-                        <span className="hidden xl:inline-block w-14 h-1.5 rounded-full bg-muted align-middle mr-2">
-                          <span
-                            className="block h-full rounded-full bg-(--heat)"
-                            style={{ width: p.cov + "%" }}
-                          />
-                        </span>
-                      )}
-                      {pct(p.cov)}
-                    </TableCell>
-                    <TableCell>{p.tests ?? "—"}</TableCell>
-                    <TableCell>
-                      <Star className="inline size-3.5 text-muted-foreground mr-1" />
-                      {p.stars}
-                    </TableCell>
-                    <TableCell>{p.deps.length}</TableCell>
-                    <TableCell>{p.prs.length}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
+                  )}
+                  {sort === "ci" && <History p={p} />}
+                </>
+              }
+            />
+          )}
+        />
       )}
       {short && (
         <Button variant="ghost" className="w-full border-t mt-2" asChild>

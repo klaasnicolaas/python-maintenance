@@ -109,45 +109,20 @@ const filterNames = {
   extra: "Optional dependencies",
   high: "95% threshold",
 };
-const cols = {
-  n: "Package",
-  release: "Release",
-  ci: "CI · 20 commits",
-  cov: "Coverage",
-  tests: "Tests",
-  stars: "Stars",
-  deps: "Runtime",
-  prs: "PRs",
-};
-function filtered(q, filter, sort, dir) {
-  const get = (p) =>
-    ({
-      deps: p.deps.length,
-      prs: p.prs.length,
-      ci: hist(p, 20),
-      release: p.date,
-    })[sort] ?? p[sort];
+function filtered(q, filter) {
   return A.filter(
     (p) => p.n.includes(q.toLowerCase()) || p.name.includes(q.toLowerCase()),
-  )
-    .filter(
-      (p) =>
-        ({
-          all: true,
-          pr: p.prs.length,
-          cov: p.cov != null && p.cov < 100,
-          ci: p.history.some((h) => statusClass(h) === "orange"),
-          extra: Object.keys(p.optional).length,
-          high: p.min == 95,
-        })[filter],
-    )
-    .sort(
-      (a, b) =>
-        dir *
-          (typeof get(a) == "string"
-            ? get(a).localeCompare(get(b))
-            : get(a) - get(b)) || a.n.localeCompare(b.n),
-    );
+  ).filter(
+    (p) =>
+      ({
+        all: true,
+        pr: p.prs.length,
+        cov: p.cov != null && p.cov < 100,
+        ci: p.history.some((h) => statusClass(h) === "orange"),
+        extra: Object.keys(p.optional).length,
+        high: p.min == 95,
+      })[filter],
+  );
 }
 function exportCsv(items) {
   let lines = [
@@ -234,7 +209,6 @@ export {
   hist,
   deps,
   filterNames,
-  cols,
   filtered,
   exportCsv,
 };

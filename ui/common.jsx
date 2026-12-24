@@ -1,3 +1,5 @@
+import { Kbd } from "./kbd";
+import { Empty as EmptyState, EmptyTitle } from "./empty";
 import { createContext, useContext } from "react";
 import { Button } from "./button";
 import { Badge } from "./badge";
@@ -82,8 +84,14 @@ export function Tools({ hint, q, search, children }) {
           aria-label={hint}
           placeholder={hint}
           onChange={(e) => search(e.target.value)}
-          className="pl-9"
+          className="pl-9 md:pr-9"
+          aria-keyshortcuts="/"
         />
+        {!q && (
+          <Kbd className="absolute right-2 top-1/2 -translate-y-1/2 max-md:hidden">
+            /
+          </Kbd>
+        )}
       </div>
       {children}
     </div>
@@ -91,12 +99,12 @@ export function Tools({ hint, q, search, children }) {
 }
 export function Empty({ reset }) {
   return (
-    <div className="flex flex-wrap justify-center gap-3 items-center py-6">
-      No results{" "}
+    <EmptyState className="gap-3 border-dashed border-border">
+      <EmptyTitle>No results</EmptyTitle>
       <Button variant="outline" onClick={reset}>
         Clear filters
       </Button>
-    </div>
+    </EmptyState>
   );
 }
 export function Row({ title, sub, onClick, href, children, leading }) {

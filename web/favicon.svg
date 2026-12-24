@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>PyFleet</title>
+  <path fill="#604bea" d="M16 0 31 8v16L16 32 1 24V8Z"/>
+  <path fill="#9482ff" d="M1 8 16 16v16L1 24Z"/>
+  <path fill="#4831c4" d="M31 8 16 16v16l15-8Z"/>
+  <path fill="#c6bcff" d="m16 0 15 8-7 4L9 4Z"/>
+  <path fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round" d="m1 8 15 8 15-8M16 16v16"/>
+</svg>
