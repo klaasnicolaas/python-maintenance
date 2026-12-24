@@ -8,8 +8,8 @@ import {
   ArrowUpRight,
   Search,
   ChevronRight,
-  CircleCheck,
-  CircleDashed,
+  Check,
+  Clock3,
   GitPullRequest,
 } from "lucide-react";
 import { dt, titles, repo, status, statusClass, hist } from "./model";
@@ -80,9 +80,10 @@ export function Empty({ reset }) {
     </div>
   );
 }
-export function Row({ title, sub, onClick, href, children }) {
+export function Row({ title, sub, onClick, href, children, leading }) {
   const content = (
     <>
+      {leading}
       <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
         {title}
         {sub && (
@@ -92,7 +93,11 @@ export function Row({ title, sub, onClick, href, children }) {
         )}
       </span>
       {children}
-      {href ? <ArrowUpRight /> : <ChevronRight />}
+      {href ? (
+        <ArrowUpRight />
+      ) : (
+        <ChevronRight className="text-muted-foreground" />
+      )}
     </>
   );
   const className =
@@ -112,21 +117,21 @@ export function Row({ title, sub, onClick, href, children }) {
 export function Events({ items }) {
   const open = useDetail();
   return (
-    <div className="divide-y">
+    <div className="timeline">
       {items.map((e) => (
         <Row
           key={e.id}
           onClick={() => open("epic", e)}
-          title={
-            <span className="flex items-start gap-2">
+          leading={
+            <span className={"event-icon " + (e.open ? "info" : "success")}>
               {e.open ? (
-                <CircleDashed />
+                <Clock3 className="size-3.5" />
               ) : (
-                <CircleCheck className="text-emerald-600" />
+                <Check className="size-3.5" />
               )}
-              {titles[e.id]}
             </span>
           }
+          title={<strong className="font-semibold">{titles[e.id]}</strong>}
           sub={
             "#" +
             e.id +

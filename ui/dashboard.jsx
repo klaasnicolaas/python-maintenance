@@ -5,7 +5,7 @@ import {
   Package,
   ListChecks,
   Workflow,
-  Box,
+  ArrowUpRight,
   Moon,
   Sun,
   Clock3,
@@ -72,20 +72,29 @@ function App() {
   };
   return (
     <DetailContext.Provider value={open}>
-      <header className="border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-3 lg:gap-8">
+      <header className="border-b bg-card">
+        <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 md:h-[74px] gap-3 lg:gap-10">
           <a
             href="#overzicht"
-            className="flex items-center gap-2 font-semibold text-xl tracking-tight"
+            className="flex items-center gap-2 font-bold text-[23px] tracking-[-1px]"
           >
-            <span className="p-1.5 rounded-lg text-white bg-violet-600">
-              <Box size={21} />
-            </span>
+            <svg
+              viewBox="0 0 36 36"
+              width="32"
+              height="32"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path fill="#6957f2" d="M18 1 34 9.7 18 18.5 2 9.7Z" />
+              <path fill="#8e80ff" d="M2 13.2 16.5 21v14L2 27.1Z" />
+              <path fill="#4a38c5" d="M34 13.2 19.5 21v14L34 27.1Z" />
+              <path fill="#b9afff" d="m18 1 16 8.7-7.5 4.1-16-8.7Z" />
+            </svg>{" "}
             PyFleet
           </a>
           <nav
             aria-label="Hoofdnavigatie"
-            className="max-md:fixed bottom-0 inset-x-0 z-30 bg-background max-md:border-t grid grid-cols-4 md:flex gap-1 p-1 max-md:pb-[calc(4px+env(safe-area-inset-bottom))]"
+            className="max-md:fixed bottom-0 inset-x-0 z-30 bg-background max-md:border-t grid grid-cols-4 md:flex gap-1 max-md:p-1 max-md:pb-[calc(4px+env(safe-area-inset-bottom))]"
           >
             {Object.entries(nav).map(([id, [label]], i) => {
               const Icon = [LayoutDashboard, Package, ListChecks, Workflow][i];
@@ -93,8 +102,8 @@ function App() {
                 <Button
                   key={id}
                   asChild
-                  variant={view === id ? "secondary" : "ghost"}
-                  className="max-md:flex-col max-md:h-14 max-md:gap-1 max-md:text-[clamp(10px,2.95vw,12px)] max-lg:has-[>svg]:px-1 text-muted-foreground aria-[current=page]:text-foreground"
+                  variant="ghost"
+                  className="max-md:flex-col max-md:h-14 max-md:gap-1 max-md:text-[clamp(10px,2.95vw,12px)] max-lg:has-[>svg]:px-1 text-muted-foreground font-semibold aria-[current=page]:text-primary max-md:aria-[current=page]:bg-accent md:h-[74px] md:relative md:aria-[current=page]:after:absolute md:aria-[current=page]:after:bottom-0 md:aria-[current=page]:after:inset-x-2 md:aria-[current=page]:after:h-[3px] md:aria-[current=page]:after:rounded-t md:aria-[current=page]:after:bg-primary"
                 >
                   <a
                     href={"#" + id}
@@ -109,17 +118,7 @@ function App() {
           </nav>
           <div className="ml-auto flex items-center gap-1">
             <Button
-              aria-label="Gegevensbronnen"
               variant="ghost"
-              onClick={() => open("info")}
-            >
-              <Clock3 />
-              <span className="hidden lg:inline text-muted-foreground">
-                {checkedAt}
-              </span>
-            </Button>
-            <Button
-              variant="outline"
               aria-label="Wissel kleurthema"
               className="size-11 md:size-9"
               size="icon"
@@ -127,20 +126,48 @@ function App() {
             >
               {dark ? <Sun /> : <Moon />}
             </Button>
+            <a
+              href={gh}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="klaasnicolaas op GitHub"
+              className="flex items-center gap-2 ml-2 pl-4 border-l text-[13px] font-semibold hover:text-primary"
+            >
+              <span className="rounded-full bg-[#272c45] text-white grid place-items-center size-8 text-xs">
+                KN
+              </span>
+              <span className="hidden lg:inline">klaasnicolaas</span>
+              <ArrowUpRight size={14} />
+            </a>
           </div>
         </div>
       </header>
       <main className="max-w-7xl mx-auto px-4 sm:px-7 py-6 sm:py-8 space-y-5">
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1>{nav[view][0]}</h1>
-            {view === "overzicht" && (
-              <Badge variant="secondary">
-                {healthy ? "Alles op orde" : "Aandacht nodig"}
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-muted-foreground">{subtitle[view]}</p>
+        <div className="flex items-start md:items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 md:gap-3 flex-wrap">
+              <h1>{nav[view][0]}</h1>
+              {view === "overzicht" && (
+                <Badge
+                  variant="secondary"
+                  className={"health " + (healthy ? "success" : "warning")}
+                >
+                  <span className="size-1.5 rounded-full bg-current" />
+                  {healthy ? "Alles op orde" : "Aandacht nodig"}
+                </Badge>
+              )}
+            </div>
+            <p className="mt-1 text-muted-foreground">{subtitle[view]}</p>
+          </div>{" "}
+          <Button
+            aria-label="Gegevensbronnen"
+            variant="outline"
+            className="max-md:rounded-full max-md:w-11 md:h-10"
+            onClick={() => open("info")}
+          >
+            <Clock3 />
+            <span className="hidden md:inline font-semibold">{checkedAt}</span>
+          </Button>
         </div>
         {view === "overzicht" ? (
           <Overview />
