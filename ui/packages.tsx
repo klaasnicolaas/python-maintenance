@@ -1,23 +1,19 @@
-import { useMemo, useState } from "react";
-import { Button } from "./button";
+import { Link as RouteLink } from "@tanstack/react-router";
+import type { ColumnDef } from "@tanstack/react-table";
+import { ArrowRight, Download, Package, Star } from "lucide-react";
+import { useMemo } from "react";
+import type { Pack } from "../src/schema";
+import { type Search, useFilters } from "../src/search";
 import { Badge } from "./badge";
-import { ColumnMenu, DataTable, useDataTable } from "./data-table";
+import { Button } from "./button";
 
-import {
-  Panel,
-  Tools,
-  Select,
-  Empty,
-  Row,
-  State,
-  History,
-  useDetail,
-} from "./common";
-import { A, hist, filterNames, pct, filtered, exportCsv } from "./model";
-import { Download, Package, Star, ArrowRight } from "lucide-react";
+import { Empty, History, Panel, Row, Select, State, Tools, useDetail } from "./common";
+import { ColumnMenu, DataTable, useDataTable } from "./data-table";
+import { filterNames, hist, pct, useFleet } from "./model";
 
 import { Progress } from "./progress";
-const columns = [
+
+const columns: ColumnDef<Pack>[] = [
   {
     accessorKey: "n",
     header: "Package",
@@ -28,7 +24,7 @@ const columns = [
         <span className="brand rounded-lg p-1.5">
           <Package className="size-4" />
         </span>
-        {getValue()}
+        {getValue<string>()}
       </Button>
     ),
   },
@@ -37,9 +33,7 @@ const columns = [
     header: "Release",
     accessorFn: (p) => p.date || undefined,
     sortDescFirst: true,
-    cell: ({ row }) => (
-      <Badge variant="secondary">{row.original.release || "—"}</Badge>
-    ),
+    cell: ({ row }) => <Badge variant="secondary">{row.original.release || "—"}</Badge>,
   },
   {
     id: "ci",
@@ -56,14 +50,14 @@ const columns = [
     sortDescFirst: false,
     cell: ({ getValue }) => (
       <div className="flex items-center gap-2">
-        {getValue() != null && (
+        {getValue<number>() != null && (
           <Progress
             aria-label="Coverage"
-            value={getValue()}
+            value={getValue<number>()}
             className="hidden xl:block w-14 h-1.5 bg-muted [&>div]:bg-(--heat)"
           />
         )}
-        {pct(getValue())}
+        {pct(getValue<number>())}
       </div>
     ),
   },
@@ -72,7 +66,7 @@ const columns = [
     header: "Tests",
     accessorFn: (p) => p.tests ?? undefined,
     sortDescFirst: true,
-    cell: ({ getValue }) => getValue() ?? "—",
+    cell: ({ getValue }) => getValue<number>() ?? "—",
   },
   {
     accessorKey: "stars",
@@ -81,7 +75,7 @@ const columns = [
     cell: ({ getValue }) => (
       <>
         <Star className="inline size-3.5 text-muted-foreground mr-1" />
-        {getValue()}
+        {getValue<number>()}
       </>
     ),
   },
@@ -98,19 +92,15 @@ const columns = [
     sortDescFirst: true,
   },
 ];
-export function Packages({ mode, preview = false }) {
+export function Packages({ preview = false }: { preview?: boolean }) {
+  const { A, filtered, exportCsv } = useFleet();
   const open = useDetail();
-  const [q, search] = useState(""),
-    [filter, setFilter] = useState(mode === "pr" ? "pr" : "all");
-  const items = useMemo(() => filtered(q, filter), [q, filter]);
+  const { state, update, q, search } = useFilters();
+  const filter = state.filter ?? "all";
+  const items = useMemo(() => filtered(q, filter), [q, filter, filtered]);
   const short = preview && !q && filter === "all";
-  const id = columns.some((c) => (c.id ?? c.accessorKey) === mode) ? mode : "n";
-  const table = useDataTable(
-    items,
-    columns,
-    { id, desc: ["stars", "deps", "tests"].includes(id) },
-    preview,
-  );
+
+  const table = useDataTable(items, columns, { id: "n", desc: false }, preview);
   return (
     <Panel
       title={
@@ -123,7 +113,7 @@ export function Packages({ mode, preview = false }) {
           <Select
             label="Filter packages"
             value={filter}
-            set={setFilter}
+            set={(value) => update({ filter: value as Search["filter"] })}
             options={filterNames}
           />
           {!preview && <ColumnMenu table={table} />}
@@ -133,9 +123,7 @@ export function Packages({ mode, preview = false }) {
               aria-label="Export CSV"
               onClick={() =>
                 exportCsv(
-                  table
-                    .getPrePaginationRowModel()
-                    .rows.map((row) => row.original),
+                  table.getPrePaginationRowModel().rows.map((row) => row.original),
                 )
               }
             >
@@ -149,8 +137,7 @@ export function Packages({ mode, preview = false }) {
       {!items.length ? (
         <Empty
           reset={() => {
-            search("");
-            setFilter("all");
+            update({ q: undefined, filter: undefined });
           }}
         />
       ) : (
@@ -172,14 +159,11 @@ export function Packages({ mode, preview = false }) {
               }
               sub={
                 <>
-                  {p.release || "—"} · {pct(p.cov)} coverage · {p.tests ?? "—"}{" "}
-                  tests
-                  {(p.prs.length > 0 ||
-                    ["stars", "deps", "prs"].includes(sort)) && (
+                  {p.release || "—"} · {pct(p.cov)} coverage · {p.tests ?? "—"} tests
+                  {(p.prs.length > 0 || ["stars", "deps", "prs"].includes(sort)) && (
                     <span className="block mt-1">
-                      {p.stars} {p.stars === 1 ? "star" : "stars"} ·{" "}
-                      {p.deps.length} runtime · {p.prs.length}{" "}
-                      {p.prs.length === 1 ? "PR" : "PRs"}
+                      {p.stars} {p.stars === 1 ? "star" : "stars"} · {p.deps.length}{" "}
+                      runtime · {p.prs.length} {p.prs.length === 1 ? "PR" : "PRs"}
                     </span>
                   )}
                   {sort === "ci" && <History p={p} />}
@@ -191,9 +175,9 @@ export function Packages({ mode, preview = false }) {
       )}
       {short && (
         <Button variant="ghost" className="w-full border-t mt-2" asChild>
-          <a href="#packages">
+          <RouteLink to="/packages/">
             View all {A.length} packages <ArrowRight />
-          </a>
+          </RouteLink>
         </Button>
       )}
     </Panel>

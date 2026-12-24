@@ -1,35 +1,36 @@
-import { useState } from "react";
-import { BarChart, Bar, CartesianGrid, XAxis, YAxis } from "recharts";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "./chart";
+import { Link as RouteLink, useNavigate } from "@tanstack/react-router";
 import {
-  Package,
-  CircleCheck,
-  ShieldCheck,
-  GitPullRequest,
   ArrowRight,
+  CircleCheck,
+  GitPullRequest,
+  Package,
+  ShieldCheck,
 } from "lucide-react";
-import { Card, CardContent } from "./card";
+import { lazy, Suspense, useSyncExternalStore } from "react";
+import { type Search, useFilters } from "../src/search";
 import { Button } from "./button";
-import { Panel, Select, Events, useDetail, Link } from "./common";
-import {
-  A,
-  closed,
-  opened,
-  avg,
-  pct,
-  green,
-  passed,
-  prs,
-  bots,
-  issues,
-  gh,
-  fmt,
-  measured,
-} from "./model";
+import { Card, CardContent } from "./card";
+import { Events, Link, Panel, Select, useDetail } from "./common";
+import { fmt, gh, pct, useFleet } from "./model";
 import { Packages } from "./packages";
 
+const DistributionChart = lazy(() => import("./distribution-chart"));
+const desktop = "(min-width: 48rem)";
+function watchWidth(notify: () => void) {
+  const media = matchMedia(desktop);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 function Distribution() {
-  const [metric, set] = useState("tests"),
+  const wide = useSyncExternalStore(
+    watchWidth,
+    () => matchMedia(desktop).matches,
+    () => false,
+  );
+  const { A, measured } = useFleet();
+  const { state, update } = useFilters();
+  const metric = state.metric ?? "tests",
+    set = (metric: string) => update({ metric: metric as Search["metric"] }),
     open = useDetail();
   const options = { tests: "Tests", stars: "Stars", deps: "Dependencies" };
   const values = A.map((p) => ({
@@ -38,7 +39,7 @@ function Distribution() {
     value: metric === "deps" ? p.deps.length : p[metric],
   }));
   const top = values
-    .filter((x) => x.value != null)
+    .filter((x): x is typeof x & { value: number } => x.value != null)
     .sort((a, b) => b.value - a.value)
     .slice(0, 5);
   return (
@@ -57,51 +58,14 @@ function Distribution() {
           </span>
         </>
       }
-      action={
-        <Select
-          label="Chart metric"
-          options={options}
-          set={set}
-          value={metric}
-        />
-      }
+      action={<Select label="Chart metric" options={options} set={set} value={metric} />}
     >
       <div className="hidden md:block">
-        <ChartContainer
-          className="h-64 w-full aspect-auto"
-          config={{ value: { label: options[metric], color: "var(--purple)" } }}
-        >
-          <BarChart data={values} margin={{ top: 8, right: 8, left: -16 }}>
-            <defs>
-              <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop stopColor="var(--purple)" />
-                <stop offset="1" stopColor="#6152de" />
-              </linearGradient>
-            </defs>
-            <CartesianGrid
-              vertical={false}
-              strokeDasharray="3 3"
-              stroke="var(--border)"
-            />
-            <XAxis
-              dataKey="name"
-              tickLine={false}
-              axisLine={false}
-              minTickGap={20}
-              tickMargin={10}
-            />
-            <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
-            <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-            <Bar
-              dataKey="value"
-              fill="url(#barGradient)"
-              radius={[4, 4, 0, 0]}
-              className="cursor-pointer"
-              isAnimationActive={false}
-              onClick={(entry) => open("package", entry.payload.p)}
-            />
-          </BarChart>
-        </ChartContainer>
+        {wide && (
+          <Suspense fallback={<div className="h-64" />}>
+            <DistributionChart values={values} label={options[metric]} />
+          </Suspense>
+        )}
       </div>
       <div className="md:hidden">
         <p className="text-muted-foreground text-xs">Top 5</p>
@@ -117,7 +81,7 @@ function Distribution() {
               <span
                 className="block h-full rounded-full bg-(--purple)"
                 style={{
-                  width: (100 * value) / Math.max(1, top[0].value) + "%",
+                  width: `${(100 * value) / Math.max(1, top[0].value)}%`,
                 }}
               />
             </span>
@@ -128,18 +92,16 @@ function Distribution() {
       <div className="flex flex-wrap items-center justify-between text-muted-foreground mt-3 text-xs">
         <span>
           <span className="inline-block size-2.5 mr-2 bg-(--purple) rounded-xs" />
-          {fmt(values.reduce((s, x) => s + x.value, 0))}{" "}
-          {metric === "deps"
-            ? "dependency entries"
-            : options[metric].toLowerCase()}
+          {fmt(values.reduce((s, x) => s + (x.value ?? 0), 0))}{" "}
+          {metric === "deps" ? "dependency entries" : options[metric].toLowerCase()}
           {metric === "tests" && measured.length < A.length
-            ? " · " + measured.length + " measurements"
+            ? ` · ${measured.length} measurements`
             : ""}
         </span>
         <Button variant="link" asChild>
-          <a href={"#packages/" + metric}>
+          <RouteLink to="/packages/" search={{ sort: metric, desc: true }}>
             View ranking <ArrowRight />
-          </a>
+          </RouteLink>
         </Button>
       </div>
     </Panel>
@@ -147,6 +109,8 @@ function Distribution() {
 }
 export function Overview() {
   const open = useDetail();
+  const { A, closed, opened, avg, green, passed, prs, bots, issues } = useFleet();
+  const navigate = useNavigate();
   const metrics = [
     [
       Package,
@@ -155,7 +119,7 @@ export function Overview() {
       issues
         ? issues + (issues === 1 ? " audit finding" : " audit findings")
         : "Audit passed",
-      () => (location.hash = "packages"),
+      () => navigate({ to: "/packages/" }),
     ],
     [
       CircleCheck,
@@ -174,8 +138,8 @@ export function Overview() {
       ShieldCheck,
       "Avg. coverage",
       pct(avg),
-      passed + " of " + A.length + " meet target",
-      () => (location.hash = "packages/cov"),
+      `${passed} of ${A.length} meet target`,
+      () => navigate({ to: "/packages/", search: { sort: "cov", desc: false } }),
     ],
     [
       GitPullRequest,
@@ -184,7 +148,7 @@ export function Overview() {
       bots + (bots === 1 ? " automated update" : " automated updates"),
       () => open("pulls"),
     ],
-  ];
+  ] as const;
   return (
     <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
@@ -232,9 +196,7 @@ export function Overview() {
           );
         })}
       </div>
-      {issues > 0 && (
-        <Link href={gh + "/.github/issues/30"}>View audit findings</Link>
-      )}
+      {issues > 0 && <Link href={`${gh}/.github/issues/30`}>View audit findings</Link>}
       {opened.length > 0 && (
         <Panel title="Ongoing maintenance">
           <Events items={opened} />
@@ -246,9 +208,9 @@ export function Overview() {
           title="Recently completed"
           action={
             <Button asChild variant="link" size="sm">
-              <a href="#maintenance">
+              <RouteLink to="/maintenance/">
                 All epics <ArrowRight />
-              </a>
+              </RouteLink>
             </Button>
           }
         >

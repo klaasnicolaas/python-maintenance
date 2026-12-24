@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import type { ColumnDef, ColumnSort, Table as Instance } from "@tanstack/react-table";
 import {
   flexRender,
   getCoreRowModel,
@@ -10,10 +10,13 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  Columns3,
   ChevronLeft,
   ChevronRight,
+  Columns3,
 } from "lucide-react";
+import type { ReactNode } from "react";
+import { useMemo, useRef } from "react";
+import { useFilters } from "../src/search";
 import { Button } from "./button";
 import { Select } from "./common";
 import {
@@ -24,21 +27,36 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "./table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
-export function useDataTable(data, columns, initialSort, preview = false) {
+export function useDataTable<T>(
+  data: T[],
+  columns: ColumnDef<T>[],
+  initialSort: ColumnSort,
+  preview = false,
+) {
+  const { state, update } = useFilters();
+  const { id, desc } = initialSort;
+  const sorting = useMemo(
+    () => [
+      state.sort &&
+      columns.some(
+        (c) => (c.id ?? ("accessorKey" in c ? c.accessorKey : null)) === state.sort,
+      )
+        ? { id: state.sort, desc: state.desc ?? false }
+        : { id, desc },
+    ],
+    [state.sort, state.desc, columns, id, desc],
+  );
   return useReactTable({
     data,
     columns,
+    state: { sorting },
+    onSortingChange: (change) => {
+      const [next] = typeof change === "function" ? change(sorting) : change;
+      update({ sort: next.id, desc: next.desc });
+    },
     initialState: {
-      sorting: [initialSort],
       pagination: { pageIndex: 0, pageSize: 10 },
     },
     getCoreRowModel: getCoreRowModel(),
@@ -51,7 +69,7 @@ export function useDataTable(data, columns, initialSort, preview = false) {
   });
 }
 
-export function ColumnMenu({ table }) {
+export function ColumnMenu<T>({ table }: { table: Instance<T> }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -77,7 +95,7 @@ export function ColumnMenu({ table }) {
                 c.toggleVisibility(visible);
               }}
             >
-              {c.columnDef.header}
+              {c.columnDef.header as string}
             </DropdownMenuCheckboxItem>
           ))}
       </DropdownMenuContent>
@@ -85,7 +103,13 @@ export function ColumnMenu({ table }) {
   );
 }
 
-function Pages({ table, onPageChange }) {
+function Pages<T>({
+  table,
+  onPageChange,
+}: {
+  table: Instance<T>;
+  onPageChange: (index: number) => void;
+}) {
   const { pageIndex, pageSize } = table.getState().pagination;
   const total = table.getPrePaginationRowModel().rows.length;
   if (total <= 10) return null;
@@ -97,13 +121,9 @@ function Pages({ table, onPageChange }) {
         <Select
           label="Rows per page"
           options={{ 10: "10", 25: "25", all: "All" }}
-          value={
-            pageSize === Number.MAX_SAFE_INTEGER ? "all" : String(pageSize)
-          }
+          value={pageSize === Number.MAX_SAFE_INTEGER ? "all" : String(pageSize)}
           set={(v) => {
-            table.setPageSize(
-              v === "all" ? Number.MAX_SAFE_INTEGER : Number(v),
-            );
+            table.setPageSize(v === "all" ? Number.MAX_SAFE_INTEGER : Number(v));
             table.firstPage();
           }}
         />
@@ -137,16 +157,23 @@ function Pages({ table, onPageChange }) {
   );
 }
 
-export function DataTable({
+export function DataTable<T>({
   table,
   label,
   onOpen,
   compact,
   preview = false,
   limit,
+}: {
+  table: Instance<T>;
+  label: string;
+  onOpen: (item: T) => void;
+  compact: (item: T, key: string) => ReactNode;
+  preview?: boolean;
+  limit?: number;
 }) {
-  const results = useRef(null);
-  function changePage(index) {
+  const results = useRef<HTMLElement>(null);
+  function changePage(index: number) {
     table.setPageIndex(index);
     // Keep the first result in view when paging through long lists.
     requestAnimationFrame(() => {
@@ -165,13 +192,13 @@ export function DataTable({
   };
   const sorted = table.getColumn(mobileSort.id);
   const choices = Object.fromEntries(
-    table.getAllLeafColumns().map((c) => [c.id, c.columnDef.header]),
+    table.getAllLeafColumns().map((c) => [c.id, c.columnDef.header as string]),
   );
   return (
     <section
       ref={results}
       tabIndex={-1}
-      aria-label={label + " results"}
+      aria-label={`${label} results`}
       className="scroll-mt-3 outline-none"
     >
       <div className="lg:hidden">
@@ -183,6 +210,7 @@ export function DataTable({
             value={mobileSort.id}
             set={(key) => {
               const column = table.getColumn(key);
+              if (!column) return;
               column.toggleVisibility(true);
               column.toggleSorting(column.getFirstSortDir() === "desc");
             }}
@@ -192,7 +220,7 @@ export function DataTable({
             size="icon"
             className="size-11"
             aria-label="Reverse order"
-            onClick={() => sorted.toggleSorting(!mobileSort.desc)}
+            onClick={() => sorted?.toggleSorting(!mobileSort.desc)}
           >
             {mobileSort.desc ? <ArrowDown /> : <ArrowUp />}
           </Button>
@@ -212,11 +240,7 @@ export function DataTable({
                     <TableHead
                       key={id}
                       aria-sort={
-                        order
-                          ? order === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : undefined
+                        order ? (order === "asc" ? "ascending" : "descending") : undefined
                       }
                     >
                       <Button
@@ -225,7 +249,7 @@ export function DataTable({
                         className="px-0 has-[>svg]:px-0"
                         onClick={column.getToggleSortingHandler()}
                       >
-                        {column.columnDef.header}
+                        {column.columnDef.header as string}
                         {order === "desc" ? (
                           <ArrowDown />
                         ) : order === "asc" ? (

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>klaasnicolaas/.github:renovate-base"],
+  "packageRules": [
+    {"matchManagers": ["npm"], "rangeStrategy": "pin"},
+    {"matchPackageNames": ["@playwright/test", "playwright-core"], "groupName": "Playwright"},
+    {"matchPackageNames": ["@tanstack/react-router", "@tanstack/react-start"], "groupName": "TanStack Start and Router"},
+    {"matchUpdateTypes": ["major"], "automerge": false}
+  ]
+}

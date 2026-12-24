@@ -4,3 +4,10 @@ __pycache__/
 .metrics/
 .DS_Store
 node_modules/
+public/data.json
+.tanstack/
+.output/
+dist/
+test-results/
+playwright-report/
+reports/

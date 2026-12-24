@@ -1,0 +1,17 @@
+{
+  "files": {
+    "includes": [
+      "src/**",
+      "ui/**",
+      "scripts/**",
+      "tests/**",
+      "*.ts",
+      "*.json",
+      "!src/routeTree.gen.ts",
+      "!package-lock.json",
+      "!ui/theme.css"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 90 },
+  "linter": { "rules": { "preset": "recommended" } }
+}

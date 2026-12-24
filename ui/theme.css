@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 @source "./";
+@source "../src";
 @custom-variant dark (&:where(.dark, .dark *));
 :root {
   --canvas: #f6f7fb;

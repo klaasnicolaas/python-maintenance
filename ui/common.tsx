@@ -1,30 +1,52 @@
-import { Kbd } from "./kbd";
-import { Empty as EmptyState, EmptyTitle } from "./empty";
-import { createContext, useContext } from "react";
-import { Button } from "./button";
-import { Badge } from "./badge";
-import { Card, CardHeader, CardTitle, CardContent } from "./card";
-import { Input } from "./input";
 import {
-  Select as SelectRoot,
+  ArrowUpRight,
+  Check,
+  ChevronRight,
+  Clock3,
+  GitPullRequest,
+  Search,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { createContext, useContext } from "react";
+import type { Commit, Epic, Pack } from "../src/schema";
+import { Badge } from "./badge";
+import { Button } from "./button";
+import { Card, CardContent, CardHeader, CardTitle } from "./card";
+import { Empty as EmptyState, EmptyTitle } from "./empty";
+import { Input } from "./input";
+import { Kbd } from "./kbd";
+import { dt, hist, repo, status, statusClass, useFleet } from "./model";
+import {
   SelectContent,
   SelectItem,
+  Select as SelectRoot,
   SelectTrigger,
   SelectValue,
 } from "./select";
-import {
-  ArrowUpRight,
-  Search,
-  ChevronRight,
-  Check,
-  Clock3,
-  GitPullRequest,
-} from "lucide-react";
-import { dt, titles, repo, status, statusClass, hist } from "./model";
 
-export const DetailContext = createContext(null);
+export type PanelType = "info" | "codecov" | "pulls" | "ci";
+export type Detail = (
+  | { type: "package"; item: Pack }
+  | { type: "dependency"; item: string }
+  | { type: "epic"; item: Epic }
+  | { type: PanelType; item?: undefined }
+) & { scroll?: number };
+export type Open = (
+  ...args: ["package", Pack] | ["dependency", string] | ["epic", Epic] | [PanelType]
+) => void;
+export const DetailContext = createContext<Open>(() => {
+  throw Error("Missing dashboard");
+});
 export const useDetail = () => useContext(DetailContext);
-export function Link({ href, children, variant = "outline" }) {
+export function Link({
+  href,
+  children,
+  variant = "outline",
+}: {
+  href: string;
+  children: ReactNode;
+  variant?: "outline" | "ghost";
+}) {
   return (
     <Button asChild variant={variant}>
       <a href={href} target="_blank" rel="noopener noreferrer">
@@ -34,9 +56,19 @@ export function Link({ href, children, variant = "outline" }) {
     </Button>
   );
 }
-export function Panel({ title, action, children, className = "" }) {
+export function Panel({
+  title,
+  action,
+  children,
+  className = "",
+}: {
+  title: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <Card className={"min-w-0 gap-4 py-4 sm:py-5 " + className}>
+    <Card className={`min-w-0 gap-4 py-4 sm:py-5 ${className}`}>
       <CardHeader className="flex flex-wrap justify-between items-center gap-3 px-4 sm:px-5">
         <CardTitle>{title}</CardTitle>
         {action}
@@ -45,7 +77,17 @@ export function Panel({ title, action, children, className = "" }) {
     </Card>
   );
 }
-export function Select({ label, options, value, set }) {
+export function Select({
+  label,
+  options,
+  value,
+  set,
+}: {
+  label: string;
+  options: Record<string, string>;
+  value: string;
+  set: (value: string) => void;
+}) {
   return (
     <SelectRoot value={value} onValueChange={set}>
       <SelectTrigger
@@ -73,7 +115,17 @@ export function Select({ label, options, value, set }) {
     </SelectRoot>
   );
 }
-export function Tools({ hint, q, search, children }) {
+export function Tools({
+  hint,
+  q,
+  search,
+  children,
+}: {
+  hint: string;
+  q: string;
+  search: (value: string) => void;
+  children?: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
       <div className="relative max-sm:w-full">
@@ -88,16 +140,14 @@ export function Tools({ hint, q, search, children }) {
           aria-keyshortcuts="/"
         />
         {!q && (
-          <Kbd className="absolute right-2 top-1/2 -translate-y-1/2 max-md:hidden">
-            /
-          </Kbd>
+          <Kbd className="absolute right-2 top-1/2 -translate-y-1/2 max-md:hidden">/</Kbd>
         )}
       </div>
       {children}
     </div>
   );
 }
-export function Empty({ reset }) {
+export function Empty({ reset }: { reset: () => void }) {
   return (
     <EmptyState className="gap-3 border-dashed border-border">
       <EmptyTitle>No results</EmptyTitle>
@@ -107,7 +157,21 @@ export function Empty({ reset }) {
     </EmptyState>
   );
 }
-export function Row({ title, sub, onClick, href, children, leading }) {
+export function Row({
+  title,
+  sub,
+  onClick,
+  href,
+  children,
+  leading,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  onClick?: () => void;
+  href?: string;
+  children?: ReactNode;
+  leading?: ReactNode;
+}) {
   const content = (
     <>
       {leading}
@@ -120,11 +184,7 @@ export function Row({ title, sub, onClick, href, children, leading }) {
         )}
       </span>
       {children}
-      {href ? (
-        <ArrowUpRight />
-      ) : (
-        <ChevronRight className="text-muted-foreground" />
-      )}
+      {href ? <ArrowUpRight /> : <ChevronRight className="text-muted-foreground" />}
     </>
   );
   const className =
@@ -141,7 +201,8 @@ export function Row({ title, sub, onClick, href, children, leading }) {
     </Button>
   );
 }
-export function Events({ items }) {
+export function Events({ items }: { items: Epic[] }) {
+  const { titles } = useFleet();
   const open = useDetail();
   return (
     <div className="timeline">
@@ -150,12 +211,8 @@ export function Events({ items }) {
           key={e.id}
           onClick={() => open("epic", e)}
           leading={
-            <span className={"event-icon " + (e.open ? "info" : "success")}>
-              {e.open ? (
-                <Clock3 className="size-3.5" />
-              ) : (
-                <Check className="size-3.5" />
-              )}
+            <span className={`event-icon ${e.open ? "info" : "success"}`}>
+              {e.open ? <Clock3 className="size-3.5" /> : <Check className="size-3.5" />}
             </span>
           }
           title={<strong className="font-semibold">{titles[e.id]}</strong>}
@@ -165,11 +222,7 @@ export function Events({ items }) {
             " · " +
             dt(e.date) +
             (e.total
-              ? " · " +
-                e.done +
-                "/" +
-                e.total +
-                (e.total === 1 ? " task" : " tasks")
+              ? ` · ${e.done}/${e.total}${e.total === 1 ? " task" : " tasks"}`
               : "")
           }
         />
@@ -177,20 +230,20 @@ export function Events({ items }) {
     </div>
   );
 }
-export function Pulls({ items }) {
+export function Pulls({ items }: { items: (Pack["prs"][number] & { p: Pack })[] }) {
   return items.length ? (
     <div className="divide-y">
       {items.map((r) => (
         <Row
           key={r.p.n + r.num}
-          href={repo(r.p) + "/pull/" + r.num}
+          href={`${repo(r.p)}/pull/${r.num}`}
           title={
             <span className="flex gap-2">
               <GitPullRequest />
               {r.title}
             </span>
           }
-          sub={r.p.n + " #" + r.num + (r.bot ? " · Automated" : "")}
+          sub={`${r.p.n} #${r.num}${r.bot ? " · Automated" : ""}`}
         />
       ))}
     </div>
@@ -198,7 +251,7 @@ export function Pulls({ items }) {
     <p>No open pull requests.</p>
   );
 }
-export function State({ commit }) {
+export function State({ commit }: { commit: Commit }) {
   const tone = {
     green: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
     orange: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
@@ -210,13 +263,11 @@ export function State({ commit }) {
     </Badge>
   );
 }
-export function History({ p, n = 20 }) {
+export function History({ p, n = 20 }: { p: Pack; n?: number }) {
   return (
     <div
       role="img"
-      aria-label={
-        hist(p, n) + " of " + Math.min(n, p.history.length) + " commits passed"
-      }
+      aria-label={`${hist(p, n)} of ${Math.min(n, p.history.length)} commits passed`}
       className="flex h-5 min-w-24 gap-0.5"
     >
       {p.history
@@ -233,7 +284,7 @@ export function History({ p, n = 20 }) {
                 blue: "bg-zinc-400",
               }[statusClass(h)]
             }
-            title={h[1] + " · " + status(h) + " · " + h[3]}
+            title={`${h[1]} · ${status(h)} · ${h[3]}`}
           />
         ))}
     </div>

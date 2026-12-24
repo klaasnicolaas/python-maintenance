@@ -1,41 +1,43 @@
-import { useMemo, useState } from "react";
-import {
-  Panel,
-  Events,
-  Pulls,
-  Tools,
-  Select,
-  Empty,
-  useDetail,
-  Row,
-  Link,
-} from "./common";
-import { Button } from "./button";
+import type { ColumnDef } from "@tanstack/react-table";
+import { useMemo } from "react";
+import { type Search, useFilters } from "../src/search";
 import { Badge } from "./badge";
+import { Button } from "./button";
+import {
+  Empty,
+  Events,
+  Link,
+  Panel,
+  Pulls,
+  Row,
+  Select,
+  Tools,
+  useDetail,
+} from "./common";
 import { ColumnMenu, DataTable, useDataTable } from "./data-table";
 
-import { A, E, gh, prs, titles, sameMock, sameCodecov, deps } from "./model";
+import { gh, useFleet } from "./model";
 
 export function Maintenance() {
-  const [q, search] = useState(""),
-    [sort, set] = useState("recent");
+  const { E, prs, titles } = useFleet();
+  const { state, update, q, search } = useFilters();
+  const sort = state.order ?? "recent";
+  const set = (order: string) => update({ order: order as Search["order"] });
   const list = E.filter((e) =>
-    (titles[e.id] + " " + e.title + " #" + e.id)
-      .toLowerCase()
-      .includes(q.toLowerCase()),
+    `${titles[e.id]} ${e.title} #${e.id}`.toLowerCase().includes(q.toLowerCase()),
   );
   if (sort === "old") list.sort((a, b) => a.date.localeCompare(b.date));
   if (sort === "size") list.sort((a, b) => b.total - a.total);
   return (
     <>
       <Panel
-        title={"Open pull requests · " + prs.length}
-        action={<Link href={gh + "/.github/issues/30"}>GitHub audit</Link>}
+        title={`Open pull requests · ${prs.length}`}
+        action={<Link href={`${gh}/.github/issues/30`}>GitHub audit</Link>}
       >
         <Pulls items={prs} />
       </Panel>
       <Panel
-        title={"Epics · " + list.length}
+        title={`Epics · ${list.length}`}
         action={
           <Tools q={q} search={search} hint="Search by title or #…">
             <Select
@@ -51,19 +53,20 @@ export function Maintenance() {
           </Tools>
         }
       >
-        {list.length ? (
-          <Events items={list} />
-        ) : (
-          <Empty reset={() => search("")} />
-        )}
+        {list.length ? <Events items={list} /> : <Empty reset={() => search("")} />}
       </Panel>
     </>
   );
 }
 
-const requirement = (variants) =>
-  variants.length > 1 ? variants.length + " variants" : variants[0];
-const columns = [
+const requirement = (variants: string[]) =>
+  variants.length > 1 ? `${variants.length} variants` : variants[0];
+const columns: ColumnDef<{
+  k: string;
+  types: string;
+  count: number;
+  variants: string[];
+}>[] = [
   {
     accessorKey: "k",
     header: "Name",
@@ -71,7 +74,7 @@ const columns = [
     sortDescFirst: false,
     cell: ({ getValue }) => (
       <Button variant="link" className="p-0">
-        {getValue()}
+        {getValue<string>()}
       </Button>
     ),
   },
@@ -82,13 +85,15 @@ const columns = [
     header: "Version requirements",
     accessorFn: (x) => requirement(x.variants),
     sortDescFirst: false,
-    cell: ({ getValue }) => <Badge variant="secondary">{getValue()}</Badge>,
+    cell: ({ getValue }) => <Badge variant="secondary">{getValue<string>()}</Badge>,
   },
 ];
 export function Dependencies() {
-  const [q, search] = useState(""),
-    [kind, set] = useState("all"),
-    open = useDetail();
+  const { A, deps, sameCodecov, sameMock, data } = useFleet();
+  const { state, update, q, search } = useFilters();
+  const kind = state.kind ?? "all";
+  const set = (kind: string) => update({ kind: kind as Search["kind"] });
+  const open = useDetail();
   const list = useMemo(
     () =>
       Object.entries(deps)
@@ -105,26 +110,26 @@ export function Dependencies() {
         })
         .filter((x) => x.count && (kind !== "diff" || x.variants.length > 1))
         .sort((a, b) => a.k.localeCompare(b.k)),
-    [q, kind],
+    [q, kind, deps],
   );
   const table = useDataTable(list, columns, { id: "count", desc: true });
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        {[
-          ["aresponses", data.baseline.aresponses?.replace("==", ""), sameMock],
-          ["Codecov", data.codecov?.[1], sameCodecov],
-        ].map(([name, value, count]) => (
+        {(
+          [
+            ["aresponses", data.baseline.aresponses?.replace("==", ""), sameMock],
+            ["Codecov", data.codecov?.[1], sameCodecov],
+          ] as const
+        ).map(([name, value, count]) => (
           <Panel
             key={name}
-            title={name + " · " + (value || "—")}
+            title={`${name} · ${value || "—"}`}
             action={
               <Button
                 variant="outline"
                 onClick={() =>
-                  name === "Codecov"
-                    ? open("codecov")
-                    : open("dependency", name)
+                  name === "Codecov" ? open("codecov") : open("dependency", name)
                 }
               >
                 View
@@ -136,7 +141,7 @@ export function Dependencies() {
         ))}
       </div>
       <Panel
-        title={"Dependencies · " + list.length}
+        title={`Dependencies · ${list.length}`}
         action={
           <Tools q={q} search={search} hint="Search dependencies…">
             <Select
@@ -156,14 +161,12 @@ export function Dependencies() {
         }
       >
         <p className="text-muted-foreground mb-4">
-          These requirements come from pyproject.toml. Versions in uv.lock may
-          differ.
+          These requirements come from pyproject.toml. Versions in uv.lock may differ.
         </p>
         {!list.length ? (
           <Empty
             reset={() => {
-              search("");
-              set("all");
+              update({ q: undefined, kind: undefined });
             }}
           />
         ) : (
