@@ -1,22 +1,34 @@
-import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState } from "react";
+import {
+  Outlet,
+  Link as RouteLink,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import {
   ArrowUp,
-  Database,
   ClipboardCheck,
-  PanelsTopLeft,
-  CodeXml,
-  Menu,
-  X,
-  LayoutDashboard,
-  Package,
-  ListChecks,
-  Workflow,
-  Moon,
-  Sun,
   Clock3,
+  CodeXml,
+  Database,
+  LayoutDashboard,
+  ListChecks,
+  Menu,
+  Moon,
+  Package,
+  PanelsTopLeft,
+  Sun,
+  Workflow,
+  X,
 } from "lucide-react";
+import type { RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
+import { type Search, useFilters } from "../src/search";
+import { Badge } from "./badge";
 import { Button } from "./button";
+import type { Detail, Open } from "./common";
+import { DetailContext, Link } from "./common";
+import { Details } from "./details";
+import { gh, nav, useFleet } from "./model";
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -25,22 +37,23 @@ import {
 } from "./navigation-menu";
 import {
   Sheet,
-  SheetTrigger,
-  SheetContent,
   SheetClose,
-  SheetHeader,
-  SheetTitle,
+  SheetContent,
   SheetDescription,
   SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
 } from "./sheet";
-import { Badge } from "./badge";
-import { DetailContext, Link } from "./common";
-import { Details } from "./details";
-import { Packages } from "./packages";
-import { Overview } from "./overview";
-import { Maintenance, Dependencies } from "./maintenance";
-import { A, nav, gh, checkedAt, healthy, closed, opened } from "./model";
 
+type View = keyof typeof nav;
+const paths = {
+  overview: "/",
+  packages: "/packages/",
+  dependencies: "/dependencies/",
+  maintenance: "/maintenance/",
+} as const;
+const views = Object.keys(nav) as View[];
 const icons = {
   overview: LayoutDashboard,
   packages: Package,
@@ -51,13 +64,7 @@ function Brand() {
   return (
     <>
       {" "}
-      <svg
-        viewBox="0 0 36 36"
-        width="30"
-        height="30"
-        fill="none"
-        aria-hidden="true"
-      >
+      <svg viewBox="0 0 36 36" width="30" height="30" fill="none" aria-hidden="true">
         <path fill="#6957f2" d="M18 1 34 9.7 18 18.5 2 9.7Z" />
         <path fill="#8e80ff" d="M2 13.2 16.5 21v14L2 27.1Z" />
         <path fill="#4a38c5" d="M34 13.2 19.5 21v14L34 27.1Z" />
@@ -68,7 +75,14 @@ function Brand() {
   );
 }
 
-function DashboardFooter({ onSources, topLink }) {
+function DashboardFooter({
+  onSources,
+  topLink,
+}: {
+  onSources: () => void;
+  topLink: RefObject<HTMLAnchorElement | null>;
+}) {
+  const { data, checkedAt } = useFleet();
   const resourceClass =
     "justify-start gap-2 text-[13px] text-muted-foreground max-lg:h-11 max-lg:has-[>svg]:px-2";
   return (
@@ -93,8 +107,7 @@ function DashboardFooter({ onSources, topLink }) {
             Updated <time dateTime={data.updated}>{checkedAt}</time>
           </p>
         </div>
-        <div
-          role="group"
+        <nav
           aria-label="Resources"
           className="max-sm:col-span-2 max-sm:row-start-2 max-sm:pt-2 max-sm:border-t grid grid-cols-2 gap-x-2 lg:flex lg:gap-1"
         >
@@ -102,24 +115,21 @@ function DashboardFooter({ onSources, topLink }) {
             <Database />
             Data sources
           </Button>
-          {[
-            [gh + "/.github/issues/30", "Audit #30", ClipboardCheck],
-            [gh + "/pypackage-template", "Template", PanelsTopLeft],
-            [gh + "/python-maintenance", "Source code", CodeXml],
-          ].map(([href, name, Icon]) => (
-            <Button
-              key={href}
-              asChild
-              variant="ghost"
-              className={resourceClass}
-            >
+          {(
+            [
+              [`${gh}/.github/issues/30`, "Audit #30", ClipboardCheck],
+              [`${gh}/pypackage-template`, "Template", PanelsTopLeft],
+              [`${gh}/python-maintenance`, "Source code", CodeXml],
+            ] as const
+          ).map(([href, name, Icon]) => (
+            <Button key={href} asChild variant="ghost" className={resourceClass}>
               <a href={href} target="_blank" rel="noopener noreferrer">
                 <Icon aria-hidden />
                 {name}
               </a>
             </Button>
           ))}
-        </div>
+        </nav>
         <Button
           size="icon"
           variant="outline"
@@ -143,7 +153,7 @@ function DashboardFooter({ onSources, topLink }) {
   );
 }
 
-function MobileNavigation({ view }) {
+function MobileNavigation({ view }: { view: View }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!visible) return;
@@ -177,9 +187,7 @@ function MobileNavigation({ view }) {
           <SheetTitle className="flex items-center gap-2 font-bold text-[21px] tracking-[-0.8px]">
             <Brand />
           </SheetTitle>
-          <SheetDescription className="sr-only">
-            Main navigation
-          </SheetDescription>
+          <SheetDescription className="sr-only">Main navigation</SheetDescription>
           <SheetClose asChild>
             <Button
               variant="ghost"
@@ -192,7 +200,8 @@ function MobileNavigation({ view }) {
           </SheetClose>
         </SheetHeader>
         <nav aria-label="Main navigation" className="grid gap-1 px-3">
-          {Object.entries(nav).map(([id, [label]]) => {
+          {views.map((id) => {
+            const [label] = nav[id];
             const Icon = icons[id];
             return (
               <SheetClose asChild key={id}>
@@ -201,20 +210,20 @@ function MobileNavigation({ view }) {
                   variant="ghost"
                   className="h-12 justify-start rounded-lg gap-3 text-[15px] aria-[current=page]:bg-accent aria-[current=page]:text-primary aria-[current=page]:font-semibold"
                 >
-                  <a
-                    href={"#" + id}
+                  <RouteLink
+                    to={paths[id]}
                     aria-current={id === view ? "page" : undefined}
                   >
                     <Icon aria-hidden className="size-5" />
                     {label}
-                  </a>
+                  </RouteLink>
                 </Button>
               </SheetClose>
             );
           })}
         </nav>
         <SheetFooter className="border-t px-3 py-3">
-          <Link href={gh + "/python-maintenance"} variant="ghost">
+          <Link href={`${gh}/python-maintenance`} variant="ghost">
             Source code
           </Link>
         </SheetFooter>
@@ -223,35 +232,99 @@ function MobileNavigation({ view }) {
   );
 }
 
-function App() {
-  const topLink = useRef(null);
-  const [path, route] = useState(location.hash),
-    [stack, set] = useState([]),
-    [dark, toggle] = useState(
-      matchMedia("(prefers-color-scheme: dark)").matches,
-    );
-  const [page, mode] = path.slice(1).split("/"),
-    // Keep bookmarks from the original Dutch dashboard working.
-    aliases = new Map([
-      ["overzicht", "overview"],
-      ["pakketten", "packages"],
-      ["onderhoud", "maintenance"],
-    ]),
-    view = Object.hasOwn(nav, page) ? page : (aliases.get(page) ?? "overview");
+function detailParams(detail?: Detail): Search {
+  return {
+    package: detail?.type === "package" ? detail.item.n : undefined,
+    dependency: detail?.type === "dependency" ? detail.item : undefined,
+    epic: detail?.type === "epic" ? detail.item.id : undefined,
+    panel:
+      detail?.type === "ci" ||
+      detail?.type === "info" ||
+      detail?.type === "pulls" ||
+      detail?.type === "codecov"
+        ? detail.type
+        : undefined,
+  };
+}
+export function App() {
+  const { A, E, deps, closed, opened, healthy, checkedAt } = useFleet();
+  const topLink = useRef<HTMLAnchorElement>(null);
+  const route = useRouterState({ select: (s) => s.matches.at(-1)?.routeId });
+  const view = views.find((v) => paths[v] === `${route}/`) ?? "overview";
+  const { state, update } = useFilters();
+  const navigate = useNavigate();
+  const [dark, toggle] = useState(
+    () => matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  const [trail, remember] = useState<Detail[]>([]);
+  const pack = A.find((p) => p.n === state.package);
+  const epic = E.find((e) => e.id === state.epic);
+  const current: Detail | undefined = pack
+    ? { type: "package", item: pack }
+    : epic
+      ? { type: "epic", item: epic }
+      : state.dependency && Object.hasOwn(deps, state.dependency)
+        ? { type: "dependency", item: state.dependency }
+        : state.panel
+          ? { type: state.panel }
+          : undefined;
+  const stack = current
+    ? [...trail.slice(0, -1), { ...current, scroll: trail.at(-1)?.scroll }]
+    : [];
+  function set(next: Detail[]) {
+    remember(next);
+    update(detailParams(next.at(-1)));
+  }
+  const open: Open = (...args) => {
+    const [type, item] = args;
+    const detail: Detail =
+      type === "package"
+        ? { type, item }
+        : type === "epic"
+          ? { type, item }
+          : type === "dependency"
+            ? { type, item }
+            : { type };
+    const scroll = document.getElementById("details")?.scrollTop ?? 0;
+    set([
+      ...stack.map((x, i) => (i === stack.length - 1 ? { ...x, scroll } : x)),
+      detail,
+    ]);
+  };
   useEffect(() => {
     function move() {
-      route(location.hash);
-      set([]);
-      window.scrollTo(0, 0);
+      const [page, mode] = location.hash.slice(1).split("/");
+      if (!page) return;
+      const aliases: Record<string, View> = {
+        overzicht: "overview",
+        pakketten: "packages",
+        onderhoud: "maintenance",
+      };
+      const target =
+        views.find((v) => v === page) ??
+        (Object.hasOwn(aliases, page) ? aliases[page] : undefined);
+      if (target)
+        void navigate({
+          to: paths[target],
+          replace: true,
+          search:
+            mode === "pr"
+              ? { filter: "pr" }
+              : mode
+                ? { sort: mode, desc: ["tests", "deps", "stars"].includes(mode) }
+                : {},
+        });
     }
-    function shortcut(e) {
+    move();
+    function shortcut(e: KeyboardEvent) {
       if (
         e.key === "/" &&
         !document.querySelector("[role=dialog], [role=listbox], [role=menu]") &&
+        e.target instanceof HTMLElement &&
         !["INPUT", "SELECT"].includes(e.target.tagName)
       ) {
         e.preventDefault();
-        document.querySelector("input[type=search]")?.focus();
+        document.querySelector<HTMLInputElement>("input[type=search]")?.focus();
       }
     }
     addEventListener("hashchange", move);
@@ -260,39 +333,27 @@ function App() {
       removeEventListener("hashchange", move);
       removeEventListener("keydown", shortcut);
     };
-  }, []);
-  useEffect(() => {
-    document.title = nav[view][0] + " · PyFleet";
-  }, [view]);
+  }, [navigate]);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
-  function open(type, item) {
-    const scroll = document.getElementById("details")?.scrollTop || 0;
-    set((prev) => [
-      ...prev.map((x, i) => (i === prev.length - 1 ? { ...x, scroll } : x)),
-      { type, item },
-    ]);
-  }
   const subtitle = {
-    overview:
-      "Maintenance for " + A.length + " Python packages and the template.",
+    overview: `Maintenance for ${A.length} Python packages and the template.`,
     packages: "Compare releases, coverage and CI on main.",
-    maintenance:
-      closed.length + " completed epics · " + opened.length + " open",
+    maintenance: `${closed.length} completed epics · ${opened.length} open`,
     dependencies: "Compare version requirements with the template.",
   };
   return (
     <DetailContext.Provider value={open}>
       <header className="border-b bg-card max-md:sticky max-md:top-0 max-md:z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-1 md:gap-3 lg:gap-6">
-          <a
+          <RouteLink
             ref={topLink}
-            href="#overview"
+            to="/"
             className="flex items-center gap-2 font-bold text-[21px] tracking-[-0.8px]"
           >
             <Brand />{" "}
-          </a>
+          </RouteLink>
           <span aria-hidden className="hidden md:block h-6 w-px bg-border" />
           <NavigationMenu
             aria-label="Main navigation"
@@ -300,20 +361,27 @@ function App() {
             className="hidden md:flex"
           >
             <NavigationMenuList>
-              {Object.entries(nav).map(([id, [label]]) => {
+              {views.map((id) => {
+                const [label] = nav[id];
                 const Icon = icons[id];
                 return (
                   <NavigationMenuItem key={id}>
                     <NavigationMenuLink
-                      href={"#" + id}
+                      asChild
                       active={view === id}
                       className="items-center justify-center rounded-lg font-medium text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-primary md:flex-row md:gap-2 md:h-9 lg:px-3"
                     >
-                      <Icon
-                        aria-hidden
-                        className="size-5 text-current md:size-4 md:max-lg:hidden"
-                      />
-                      {label}
+                      <RouteLink
+                        to={paths[id]}
+                        activeOptions={{ exact: true, includeSearch: false }}
+                      >
+                        {" "}
+                        <Icon
+                          aria-hidden
+                          className="size-5 text-current md:size-4 md:max-lg:hidden"
+                        />
+                        {label}
+                      </RouteLink>
                     </NavigationMenuLink>
                   </NavigationMenuItem>
                 );
@@ -342,7 +410,7 @@ function App() {
               {view === "overview" && (
                 <Badge
                   variant="secondary"
-                  className={"health " + (healthy ? "success" : "warning")}
+                  className={`health ${healthy ? "success" : "warning"}`}
                 >
                   <span className="size-1.5 rounded-full bg-current" />
                   {healthy ? "All clear" : "Needs attention"}
@@ -352,7 +420,7 @@ function App() {
             <p className="mt-1 text-muted-foreground">{subtitle[view]}</p>
           </div>{" "}
           <Button
-            aria-label="Data sources"
+            aria-label={`Data sources · ${checkedAt}`}
             variant="outline"
             className="max-md:rounded-full max-md:w-11 md:h-10"
             onClick={() => open("info")}
@@ -361,19 +429,10 @@ function App() {
             <span className="hidden md:inline font-semibold">{checkedAt}</span>
           </Button>
         </div>
-        {view === "overview" ? (
-          <Overview />
-        ) : view === "packages" ? (
-          <Packages key={path} mode={mode} />
-        ) : view === "maintenance" ? (
-          <Maintenance />
-        ) : (
-          <Dependencies />
-        )}
+        <Outlet />
       </main>
       <DashboardFooter topLink={topLink} onSources={() => open("info")} />
       <Details stack={stack} set={set} />
     </DetailContext.Provider>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);

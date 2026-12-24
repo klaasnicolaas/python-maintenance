@@ -2,7 +2,13 @@
   "name": "pyfleet",
   "private": true,
   "scripts": {
-    "build": "esbuild ui/dashboard.jsx --bundle --minify --outfile=_site/dashboard.js --jsx=automatic && tailwindcss -i ui/theme.css -o _site/dashboard.css --minify"
+    "dev": "vite",
+    "build": "vite build && node scripts/pages.ts",
+    "preview": "vite preview --config scripts/preview.ts",
+    "check": "tsc --noEmit && biome check .",
+    "format": "biome check --write .",
+    "test": "playwright test",
+    "lighthouse": "node scripts/lighthouse.ts"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "1.3.6",
@@ -12,17 +18,37 @@
     "@radix-ui/react-progress": "1.2.5",
     "@radix-ui/react-select": "2.5.1",
     "@radix-ui/react-slot": "1.5.4",
-    "@tailwindcss/cli": "4.3.5",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-router": "1.172.1",
+    "@tanstack/react-start": "1.170.3",
     "@tanstack/react-table": "8.21.3",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "esbuild": "0.28.2",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.11.3",
     "tailwind-merge": "3.7.3",
     "tailwindcss": "4.3.5",
-    "tw-animate-css": "1.5.0"
-  }
+    "tw-animate-css": "1.5.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/pngjs": "6.0.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "lighthouse": "13.9.1",
+    "pixelmatch": "8.0.0",
+    "playwright-core": "1.65.2",
+    "pngjs": "7.0.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  },
+  "type": "module"
 }

@@ -11,7 +11,7 @@ GitHub Actions refreshes the site on pushes to main and at 02:17, 08:17, 14:17 a
 - [pypackage-template](https://github.com/klaasnicolaas/pypackage-template) supplies dependency and Codecov pins. [Audit #30](https://github.com/klaasnicolaas/.github/issues/30) supplies the separate weekly comparison.
 - Owner-authored maintenance issues with an epic marker in the public .github repository supply open and completed epics.
 
-Only the web assets and generated data.js are deployed. The browser needs no credentials. Raw logs and private project fields are excluded.
+Only the web assets and generated data.json are deployed. The browser needs no credentials. Raw logs and private project fields are excluded.
 
 ## Local preview
 
@@ -22,13 +22,37 @@ python3 -m unittest
 python3 collect.py
 npm ci --ignore-scripts
 npm run build
-python3 -m http.server --directory _site --bind 127.0.0.1 8000
+npm run preview
 ```
 
-Open [localhost](http://127.0.0.1:8000/).
+Open [localhost](http://127.0.0.1:4174/python-maintenance/).
 
 ## Interface
 
-The dashboard uses React and [shadcn/ui](https://ui.shadcn.com/) with Tailwind CSS. Button, Badge, Card, Sheet, Table, Input, Navigation Menu, Select, Dropdown Menu, Accordion, Empty, Kbd, Progress and Chart come from the New York registry with local imports. See [the upstream license](ui/LICENSE.md). The build bundles all browser dependencies locally.
+TanStack Start runs in SPA mode with Vite and strict TypeScript. The dashboard uses React and [shadcn/ui](https://ui.shadcn.com/) with Tailwind CSS. Button, Badge, Card, Sheet, Table, Input, Navigation Menu, Select, Dropdown Menu, Accordion, Empty, Kbd, Progress and Chart come from the New York registry with local imports. See [the upstream license](ui/LICENSE.md). The build bundles all browser dependencies locally.
 
 The package and dependency views use the shadcn data table pattern with TanStack Table. Search, filters and sorting apply before pagination. The package CSV includes every matching row in the selected order, independently of column visibility.
+
+## Routes and data
+
+TanStack Router stores searches, filters, sorting and the current detail sheet in the URL. Try [a package](https://klaasnicolaas.github.io/python-maintenance/packages/?package=antwerpen), [a dependency](https://klaasnicolaas.github.io/python-maintenance/dependencies/?dependency=aiohttp) or [an epic](https://klaasnicolaas.github.io/python-maintenance/maintenance/?epic=51). Existing hash bookmarks redirect to the corresponding routes.
+
+TanStack Query reads the public JSON snapshot. Zod validates it at build time and in the browser. The Pages build copies the shell to each route and allows the generated bootstrap scripts by hash. Publish only `dist/pages/python-maintenance`. When adding a route, update `scripts/pages.ts` and the browser tests.
+
+## Quality checks
+
+Run these after building, with the preview server running in another terminal for Lighthouse.
+
+```sh
+python3 -m pip install -r requirements-dev.txt
+ruff check
+ruff format --check
+npm run check
+npx playwright install chromium
+npm test
+npm run lighthouse
+```
+
+Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all four views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
+
+CI retains quality reports for seven days. Scheduled refreshes run browser checks and skip Lighthouse. On main, a failed build or deployment opens a single tracking issue. The next successful deployment closes it. A missed scheduler invocation cannot trigger this alert. Check the [scheduled runs](https://github.com/klaasnicolaas/python-maintenance/actions/workflows/pages.yaml?query=event%3Aschedule) if the timestamp stops advancing.

@@ -3,7 +3,6 @@
 import concurrent.futures
 import json
 import re
-import shutil
 import subprocess
 import time
 import tomllib
@@ -12,7 +11,7 @@ from pathlib import Path
 
 OWNER = "klaasnicolaas"
 TEMPLATE = "pypackage-template"
-SITE = Path("_site")
+SITE = Path("public")
 CACHE = Path(".metrics")
 
 
@@ -275,16 +274,10 @@ def build():
         templateFindings=snapshot.get(TEMPLATE, ["data unavailable"]),
         updated=datetime.now(timezone.utc).isoformat(),
     )
-    if SITE.exists():
-        shutil.rmtree(SITE)
-    SITE.mkdir()
-    for asset in ("index.html", "favicon.svg"):
-        shutil.copyfile(Path("web") / asset, SITE / asset)
-    (SITE / "data.js").write_text(
-        "const data="
-        + json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
-        + ";\n"
-    )
+    SITE.mkdir(exist_ok=True)
+    temporary = SITE / "data.json.tmp"
+    temporary.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+    temporary.replace(SITE / "data.json")
 
 
 if __name__ == "__main__":
