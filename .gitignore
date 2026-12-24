@@ -1,0 +1,5 @@
+_site/
+__pycache__/
+.ruff_cache/
+.metrics/
+.DS_Store
