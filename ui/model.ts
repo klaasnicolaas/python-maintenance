@@ -18,6 +18,7 @@ const nav = {
   actions: ["Action Center", "list-todo"],
   trends: ["Trends", "chart-line"],
   releases: ["Releases", "tags"],
+  pypi: ["PyPI", "download"],
   packages: ["Packages", "package"],
   maintenance: ["Maintenance", "list-checks"],
   dependencies: ["Dependencies", "workflow"],

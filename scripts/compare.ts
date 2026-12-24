@@ -11,6 +11,7 @@ for (const width of [390, 1300]) {
     "trends",
     "releases",
     "packages",
+    "pypi",
     "maintenance",
     "dependencies",
   ]) {

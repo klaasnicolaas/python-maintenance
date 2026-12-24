@@ -13,6 +13,7 @@ import {
   Clock3,
   CodeXml,
   Database,
+  Download,
   LayoutDashboard,
   ListChecks,
   ListTodo,
@@ -60,6 +61,7 @@ const paths = {
   releases: "/releases/",
   actions: "/actions/",
   packages: "/packages/",
+  pypi: "/pypi/",
   dependencies: "/dependencies/",
   maintenance: "/maintenance/",
 } as const;
@@ -70,15 +72,17 @@ const icons = {
   releases: Tags,
   actions: ListTodo,
   packages: Package,
+  pypi: Download,
   maintenance: ListChecks,
   dependencies: Workflow,
 };
 const shortcuts = ["overview", "actions"] as const;
 const groups = [
-  { title: "Fleet", icon: Boxes, items: ["packages", "dependencies", "trends"] },
+  { title: "Fleet", icon: Boxes, items: ["packages", "pypi", "dependencies", "trends"] },
   { title: "Planning", icon: CalendarDays, items: ["releases", "maintenance"] },
 ] as const;
 const hints = {
+  pypi: "Published versions and downloads",
   packages: "Compare versions, coverage and CI",
   dependencies: "Check requirements against the template",
   trends: "Explore daily measurements",
@@ -455,6 +459,7 @@ export function App() {
     actions: "Prioritised checks, reviews and maintenance across the fleet.",
     releases: "Compare published tags with the default branch. Publishing stays manual.",
     trends: "Daily package measurements · UTC",
+    pypi: "Compare published distributions with GitHub releases and the default branch.",
     packages: "Compare releases, coverage and CI on main.",
     maintenance: `${closed.length} completed epics · ${opened.length} open`,
     dependencies: "Compare version requirements with the template.",

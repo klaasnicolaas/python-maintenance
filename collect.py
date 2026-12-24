@@ -9,6 +9,8 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
+from registry import enrich
+
 OWNER = "klaasnicolaas"
 TEMPLATE = "pypackage-template"
 SITE = Path("public")
@@ -386,6 +388,7 @@ def build():
     )
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         packs = list(pool.map(package, repositories(names)))
+    enrich(packs, CACHE, OWNER)
     measured = sum(p["cov"] is not None for p in packs)
     print(f"{len(packs)} packages, {measured} measurements, {len(epics)} epics")
     if not measured:

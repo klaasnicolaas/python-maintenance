@@ -14,6 +14,7 @@ import { Route as ActionsRouteImport } from './routes/actions'
 import { Route as DependenciesRouteImport } from './routes/dependencies'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as PackagesRouteImport } from './routes/packages'
+import { Route as PypiRouteImport } from './routes/pypi'
 import { Route as ReleasesRouteImport } from './routes/releases'
 import { Route as TrendsRouteImport } from './routes/trends'
 
@@ -42,6 +43,11 @@ const PackagesRoute = PackagesRouteImport.update({
   path: '/packages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PypiRoute = PypiRouteImport.update({
+  id: '/pypi',
+  path: '/pypi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReleasesRoute = ReleasesRouteImport.update({
   id: '/releases',
   path: '/releases',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
+  '/pypi': typeof PypiRoute
   '/releases': typeof ReleasesRoute
   '/trends': typeof TrendsRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
+  '/pypi': typeof PypiRoute
   '/releases': typeof ReleasesRoute
   '/trends': typeof TrendsRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
+  '/pypi': typeof PypiRoute
   '/releases': typeof ReleasesRoute
   '/trends': typeof TrendsRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/dependencies'
     | '/maintenance'
     | '/packages'
+    | '/pypi'
     | '/releases'
     | '/trends'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/dependencies'
     | '/maintenance'
     | '/packages'
+    | '/pypi'
     | '/releases'
     | '/trends'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/dependencies'
     | '/maintenance'
     | '/packages'
+    | '/pypi'
     | '/releases'
     | '/trends'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   DependenciesRoute: typeof DependenciesRoute
   MaintenanceRoute: typeof MaintenanceRoute
   PackagesRoute: typeof PackagesRoute
+  PypiRoute: typeof PypiRoute
   ReleasesRoute: typeof ReleasesRoute
   TrendsRoute: typeof TrendsRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PackagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pypi': {
+      id: '/pypi'
+      path: '/pypi'
+      fullPath: '/pypi'
+      preLoaderRoute: typeof PypiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/releases': {
       id: '/releases'
       path: '/releases'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   DependenciesRoute: DependenciesRoute,
   MaintenanceRoute: MaintenanceRoute,
   PackagesRoute: PackagesRoute,
+  PypiRoute: PypiRoute,
   ReleasesRoute: ReleasesRoute,
   TrendsRoute: TrendsRoute,
 }

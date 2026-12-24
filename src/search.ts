@@ -6,6 +6,10 @@ export const params = z.object({
   q: text,
   sort: text,
   project: text,
+  registry: z
+    .enum(["all", "version", "python", "missing", "stats"])
+    .optional()
+    .catch(undefined),
   release: z
     .enum([
       "all",

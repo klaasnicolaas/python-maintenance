@@ -7,7 +7,7 @@ GitHub Actions refreshes the site on pushes to main and at 02:17, 08:17, 14:17 a
 ## Sources
 
 - The [public inventory](https://github.com/klaasnicolaas/.github/blob/main/scripts/packages.txt) determines which repositories to read. The collector checks their owner, visibility and archive status.
-- GitHub provides default branch check history, releases, open PRs and issue counts. Test counts and coverage come from the successful development Python job on the current commit. Missing logs leave a gap. The cache stores only numeric measurements by repository, commit and job.
+- GitHub provides default branch check history, releases, open PRs and issue counts. Test counts and coverage come from the successful development Python job on the current commit. Missing logs leave a gap. The test log cache stores only numeric measurements by repository, commit and job.
 - [pypackage-template](https://github.com/klaasnicolaas/pypackage-template) supplies dependency and Codecov pins. [Audit #30](https://github.com/klaasnicolaas/.github/issues/30) supplies the separate weekly comparison.
 - Owner-authored maintenance issues with an epic marker in the public .github repository supply open and completed epics.
 
@@ -43,6 +43,14 @@ PyFleet groups evidence by PR and links directly to the affected runs. It checks
 
 The queue also includes default branch checks, weekly audit findings and package coverage below the configured target. A missing measurement after successful CI is a review item. Failed or pending CI does not generate an extra missing coverage alert. The queue is read-only and reflects the last successful refresh.
 
+## PyPI
+
+[Compare distributions](https://klaasnicolaas.github.io/python-maintenance/pypi/) or filter by [Python requirement differences](https://klaasnicolaas.github.io/python-maintenance/pypi/?registry=python). The collector uses the distribution name from the default branch pyproject.toml and checks the normalised name and repository URL in the [PyPI JSON API](https://docs.pypi.org/api/json/). Unverified or missing projects have no attributed downloads. Renames follow the current distribution without combining separate projects.
+
+The latest published version is compared with the GitHub release tag after removing a leading v. Requires-Python is compared with the default branch ignoring clause order and whitespace. Differences may reflect unreleased changes. The detail sheet also lists published Python classifiers.
+
+[PyPI Stats](https://pypistats.org/api/) supplies last day, week and month counts excluding known mirrors. The collector caches successful reports for the UTC day and skips statistics on pull requests. The monthly total sums only available reports. Missing counts appear as a dash and zero remains visible. Rate limiting stops further requests to that provider for the run. Registry lookups use short timeouts and a shared time budget.
+
 ## Package health
 
 Sort [Packages by health](https://klaasnicolaas.github.io/python-maintenance/packages/?sort=health) and select a package to inspect its evidence. The first matching state wins, in this order.
@@ -75,7 +83,7 @@ npm test
 npm run lighthouse
 ```
 
-Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all seven views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
+Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all eight views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
 
 CI retains quality reports for seven days. Scheduled refreshes run browser checks and skip Lighthouse. On main, a failed build or deployment opens a single tracking issue. The next successful deployment closes it. A missed scheduler invocation cannot trigger this alert. Check the [scheduled runs](https://github.com/klaasnicolaas/python-maintenance/actions/workflows/pages.yaml?query=event%3Aschedule) if the timestamp stops advancing.
 

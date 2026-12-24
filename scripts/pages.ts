@@ -39,6 +39,7 @@ for (const route of [
   "actions",
   "maintenance",
   "packages",
+  "pypi",
   "dependencies",
 ]) {
   const dir = `${output}/${route}`;
