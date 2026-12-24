@@ -1,6 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import {
+  Menu,
+  X,
   LayoutDashboard,
   Package,
   ListChecks,
@@ -17,6 +19,16 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
 } from "./navigation-menu";
+import {
+  Sheet,
+  SheetTrigger,
+  SheetContent,
+  SheetClose,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetFooter,
+} from "./sheet";
 import { Badge } from "./badge";
 import { DetailContext, Link } from "./common";
 import { Details } from "./details";
@@ -24,6 +36,113 @@ import { Packages } from "./packages";
 import { Overview } from "./overview";
 import { Maintenance, Dependencies } from "./maintenance";
 import { A, nav, gh, checkedAt, healthy, closed, opened } from "./model";
+
+const icons = {
+  overview: LayoutDashboard,
+  packages: Package,
+  maintenance: ListChecks,
+  dependencies: Workflow,
+};
+function Brand() {
+  return (
+    <>
+      {" "}
+      <svg
+        viewBox="0 0 36 36"
+        width="30"
+        height="30"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path fill="#6957f2" d="M18 1 34 9.7 18 18.5 2 9.7Z" />
+        <path fill="#8e80ff" d="M2 13.2 16.5 21v14L2 27.1Z" />
+        <path fill="#4a38c5" d="M34 13.2 19.5 21v14L34 27.1Z" />
+        <path fill="#b9afff" d="m18 1 16 8.7-7.5 4.1-16-8.7Z" />
+      </svg>{" "}
+      PyFleet
+    </>
+  );
+}
+
+function MobileNavigation({ view }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!visible) return;
+    const desktop = matchMedia("(min-width: 48rem)");
+    const close = () => setVisible(false);
+    desktop.addEventListener("change", close);
+    window.addEventListener("hashchange", close);
+    return () => {
+      desktop.removeEventListener("change", close);
+      window.removeEventListener("hashchange", close);
+    };
+  }, [visible]);
+  return (
+    <Sheet open={visible} onOpenChange={setVisible}>
+      <SheetTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Open navigation"
+          className="md:hidden size-11 -ml-2"
+        >
+          <Menu className="size-5" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        showCloseButton={false}
+        className="w-[min(85vw,320px)] overflow-y-auto gap-3 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+      >
+        <SheetHeader className="flex-row items-center justify-between border-b py-2.5 pr-2">
+          <SheetTitle className="flex items-center gap-2 font-bold text-[21px] tracking-[-0.8px]">
+            <Brand />
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            Main navigation
+          </SheetDescription>
+          <SheetClose asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              aria-label="Close navigation"
+            >
+              <X className="size-5" />
+            </Button>
+          </SheetClose>
+        </SheetHeader>
+        <nav aria-label="Main navigation" className="grid gap-1 px-3">
+          {Object.entries(nav).map(([id, [label]]) => {
+            const Icon = icons[id];
+            return (
+              <SheetClose asChild key={id}>
+                <Button
+                  asChild
+                  variant="ghost"
+                  className="h-12 justify-start rounded-lg gap-3 text-[15px] aria-[current=page]:bg-accent aria-[current=page]:text-primary aria-[current=page]:font-semibold"
+                >
+                  <a
+                    href={"#" + id}
+                    aria-current={id === view ? "page" : undefined}
+                  >
+                    <Icon aria-hidden className="size-5" />
+                    {label}
+                  </a>
+                </Button>
+              </SheetClose>
+            );
+          })}
+        </nav>
+        <SheetFooter className="border-t px-3 py-3">
+          <Link href={gh + "/python-maintenance"} variant="ghost">
+            Source code
+          </Link>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
 
 function App() {
   const [path, route] = useState(location.hash),
@@ -85,43 +204,30 @@ function App() {
   };
   return (
     <DetailContext.Provider value={open}>
-      <header className="border-b bg-card">
-        <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-3 lg:gap-6">
+      <header className="border-b bg-card max-md:sticky max-md:top-0 max-md:z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-1 md:gap-3 lg:gap-6">
+          <MobileNavigation view={view} />
           <a
             href="#overview"
             className="flex items-center gap-2 font-bold text-[21px] tracking-[-0.8px]"
           >
-            <svg
-              viewBox="0 0 36 36"
-              width="30"
-              height="30"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path fill="#6957f2" d="M18 1 34 9.7 18 18.5 2 9.7Z" />
-              <path fill="#8e80ff" d="M2 13.2 16.5 21v14L2 27.1Z" />
-              <path fill="#4a38c5" d="M34 13.2 19.5 21v14L34 27.1Z" />
-              <path fill="#b9afff" d="m18 1 16 8.7-7.5 4.1-16-8.7Z" />
-            </svg>{" "}
-            PyFleet
+            <Brand />{" "}
           </a>
           <span aria-hidden className="hidden md:block h-6 w-px bg-border" />
           <NavigationMenu
             aria-label="Main navigation"
             viewport={false}
-            className="max-md:fixed max-md:bottom-0 max-md:inset-x-0 max-md:z-30 max-md:max-w-none max-md:[&>div]:w-full max-md:bg-card max-md:border-t max-md:p-1 max-md:pb-[calc(4px+env(safe-area-inset-bottom))]"
+            className="hidden md:flex"
           >
-            <NavigationMenuList className="max-md:grid max-md:grid-cols-4 max-md:gap-0.5">
-              {Object.entries(nav).map(([id, [label]], i) => {
-                const Icon = [LayoutDashboard, Package, ListChecks, Workflow][
-                  i
-                ];
+            <NavigationMenuList>
+              {Object.entries(nav).map(([id, [label]]) => {
+                const Icon = icons[id];
                 return (
                   <NavigationMenuItem key={id}>
                     <NavigationMenuLink
                       href={"#" + id}
                       active={view === id}
-                      className="items-center justify-center rounded-lg font-medium text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-primary max-md:h-14 max-md:px-0 max-md:text-[clamp(10px,2.95vw,12px)] md:flex-row md:gap-2 md:h-9 lg:px-3"
+                      className="items-center justify-center rounded-lg font-medium text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-primary md:flex-row md:gap-2 md:h-9 lg:px-3"
                     >
                       <Icon
                         aria-hidden
@@ -200,7 +306,7 @@ function App() {
           <Dependencies />
         )}
       </main>
-      <footer className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center flex-wrap gap-1 pb-[calc(90px+env(safe-area-inset-bottom))] md:pb-6 text-muted-foreground">
+      <footer className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center flex-wrap gap-1 pb-[calc(24px+env(safe-area-inset-bottom))] md:pb-6 text-muted-foreground">
         <Button variant="ghost" onClick={() => open("info")}>
           Sources · {checkedAt}
         </Button>
