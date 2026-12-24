@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-router";
 import {
   ArrowUp,
+  ChartLine,
   ClipboardCheck,
   Clock3,
   CodeXml,
@@ -50,6 +51,7 @@ import {
 type View = keyof typeof nav;
 const paths = {
   overview: "/",
+  trends: "/trends/",
   actions: "/actions/",
   packages: "/packages/",
   dependencies: "/dependencies/",
@@ -58,6 +60,7 @@ const paths = {
 const views = Object.keys(nav) as View[];
 const icons = {
   overview: LayoutDashboard,
+  trends: ChartLine,
   actions: ListTodo,
   packages: Package,
   maintenance: ListChecks,
@@ -343,6 +346,7 @@ export function App() {
   const subtitle = {
     overview: `Maintenance for ${A.length} Python packages and the template.`,
     actions: "Prioritised checks, reviews and maintenance across the fleet.",
+    trends: "Daily package measurements · UTC",
     packages: "Compare releases, coverage and CI on main.",
     maintenance: `${closed.length} completed epics · ${opened.length} open`,
     dependencies: "Compare version requirements with the template.",

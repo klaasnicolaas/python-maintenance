@@ -15,6 +15,7 @@ const fmt = (x: number) => x.toLocaleString("en-GB", { maximumFractionDigits: 2 
 const nav = {
   overview: ["Overview", "layout-dashboard"],
   actions: ["Action Center", "list-todo"],
+  trends: ["Trends", "chart-line"],
   packages: ["Packages", "package"],
   maintenance: ["Maintenance", "list-checks"],
   dependencies: ["Dependencies", "workflow"],

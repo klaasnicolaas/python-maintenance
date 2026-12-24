@@ -48,6 +48,7 @@ test("navigation, sorting, filters and nested details", async ({
 for (const title of [
   "Overview",
   "Action Center",
+  "Trends",
   "Packages",
   "Maintenance",
   "Dependencies",
@@ -66,6 +67,8 @@ for (const title of [
           : `${title.toLowerCase()}/`,
     );
     await expect(page.locator("h1")).toHaveText(title);
+    if (title === "Trends")
+      await expect(page.getByRole("table", { name: "Daily measurements" })).toBeVisible();
     await expect(page).toHaveTitle(`${title} · PyFleet`);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

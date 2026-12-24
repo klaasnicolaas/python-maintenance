@@ -25,6 +25,11 @@ function PackageDetails({ p }: { p: Pack }) {
       <p>{p.desc}</p>
       <div className="flex flex-wrap gap-2">
         <Link href={repo(p)}>Repository</Link>
+        <Button asChild variant="outline">
+          <RouteLink to="/trends/" search={{ project: p.n }}>
+            View trends
+          </RouteLink>
+        </Button>
         {p.release && (
           <Link href={`${repo(p)}/releases/tag/${encodeURIComponent(p.release)}`}>
             {p.release} · {dt(p.date)}

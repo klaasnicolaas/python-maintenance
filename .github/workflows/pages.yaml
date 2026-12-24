@@ -16,6 +16,9 @@ concurrency:
 jobs:
   build:
     name: Build dashboard
+    outputs:
+      archive: ${{ steps.metrics.outputs.commit }}
+      artifact: daily-metrics-${{ github.run_attempt }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -48,6 +51,16 @@ jobs:
         run: python -u collect.py
         env:
           GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: metrics
+          path: archive
+          persist-credentials: false
+      - name: Update daily metrics
+        id: metrics
+        run: |
+          echo "commit=$(git -C archive rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python history.py
       - name: Build and check TanStack Start
         run: |
           npm ci --ignore-scripts
@@ -74,14 +87,53 @@ jobs:
           path: |
             reports/
             test-results/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: daily-metrics-${{ github.run_attempt }}
+          path: dist/pages/python-maintenance/history/
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist/pages/python-maintenance
 
+  archive:
+    name: Save daily metrics
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: metrics
+      - name: Commit validated data only when changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.build.outputs.artifact }}
+          PREVIOUS: ${{ needs.build.outputs.archive }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$PREVIOUS"
+          gh run download "$GITHUB_RUN_ID" -n "$ARTIFACT" -D "$RUNNER_TEMP/metrics"
+          git rm -rq --ignore-unmatch history
+          mkdir -p history
+          cp "$RUNNER_TEMP"/metrics/*.json history/
+          git add -- history
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update public package metrics"
+            git push origin HEAD:metrics
+          fi
+
   deploy:
     name: Publish to GitHub Pages
-    needs: build
+    needs: [build, archive]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       pages: write
