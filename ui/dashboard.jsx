@@ -1,6 +1,11 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  ArrowUp,
+  Database,
+  ClipboardCheck,
+  PanelsTopLeft,
+  CodeXml,
   Menu,
   X,
   LayoutDashboard,
@@ -60,6 +65,81 @@ function Brand() {
       </svg>{" "}
       PyFleet
     </>
+  );
+}
+
+function DashboardFooter({ onSources, topLink }) {
+  const resourceClass =
+    "justify-start gap-2 text-[13px] text-muted-foreground max-lg:h-11 max-lg:has-[>svg]:px-2";
+  return (
+    <footer className="border-t bg-card">
+      <div className="mx-auto max-w-7xl px-4 sm:px-7 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3 sm:grid-cols-[1fr_auto_auto] lg:py-5 lg:gap-5">
+        <div>
+          <div className="flex items-center gap-1 text-[13px]">
+            <span className="flex items-center gap-1.5 font-bold text-base tracking-tight [&>svg]:size-5">
+              <Brand />
+            </span>
+            <span className="text-muted-foreground">by</span>
+            <a
+              className="font-medium text-primary hover:underline underline-offset-4 leading-5 py-3 -my-3 rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
+              href={gh}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              klaasnicolaas
+            </a>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Updated <time dateTime={data.updated}>{checkedAt}</time>
+          </p>
+        </div>
+        <div
+          role="group"
+          aria-label="Resources"
+          className="max-sm:col-span-2 max-sm:row-start-2 max-sm:pt-2 max-sm:border-t grid grid-cols-2 gap-x-2 lg:flex lg:gap-1"
+        >
+          <Button variant="ghost" className={resourceClass} onClick={onSources}>
+            <Database />
+            Data sources
+          </Button>
+          {[
+            [gh + "/.github/issues/30", "Audit #30", ClipboardCheck],
+            [gh + "/pypackage-template", "Template", PanelsTopLeft],
+            [gh + "/python-maintenance", "Source code", CodeXml],
+          ].map(([href, name, Icon]) => (
+            <Button
+              key={href}
+              asChild
+              variant="ghost"
+              className={resourceClass}
+            >
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                <Icon aria-hidden />
+                {name}
+              </a>
+            </Button>
+          ))}
+        </div>
+        <Button
+          size="icon"
+          variant="outline"
+          aria-label="Back to top"
+          title="Back to top"
+          className="size-11 lg:size-9 text-muted-foreground"
+          onClick={() => {
+            topLink.current?.focus({ preventScroll: true });
+            window.scrollTo({
+              top: 0,
+              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "instant"
+                : "smooth",
+            });
+          }}
+        >
+          <ArrowUp />
+        </Button>
+      </div>
+    </footer>
   );
 }
 
@@ -144,6 +224,7 @@ function MobileNavigation({ view }) {
 }
 
 function App() {
+  const topLink = useRef(null);
   const [path, route] = useState(location.hash),
     [stack, set] = useState([]),
     [dark, toggle] = useState(
@@ -206,6 +287,7 @@ function App() {
       <header className="border-b bg-card max-md:sticky max-md:top-0 max-md:z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-1 md:gap-3 lg:gap-6">
           <a
+            ref={topLink}
             href="#overview"
             className="flex items-center gap-2 font-bold text-[21px] tracking-[-0.8px]"
           >
@@ -289,21 +371,7 @@ function App() {
           <Dependencies />
         )}
       </main>
-      <footer className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center flex-wrap gap-1 pb-[calc(24px+env(safe-area-inset-bottom))] md:pb-6 text-muted-foreground">
-        <Button variant="ghost" onClick={() => open("info")}>
-          Sources · {checkedAt}
-        </Button>
-        {[
-          [gh, "klaasnicolaas"],
-          [gh + "/.github/issues/30", "Audit #30"],
-          [gh + "/pypackage-template", "Template"],
-          [gh + "/python-maintenance", "Source code"],
-        ].map(([href, name]) => (
-          <Link key={href} href={href} variant="ghost">
-            {name}
-          </Link>
-        ))}
-      </footer>
+      <DashboardFooter topLink={topLink} onSources={() => open("info")} />
       <Details stack={stack} set={set} />
     </DetailContext.Provider>
   );
