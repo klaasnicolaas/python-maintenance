@@ -36,7 +36,8 @@ function pullItem(scope: string, base: string, p: Pack["prs"][number]): Item {
     if (!steps.length) steps.push("Review the open conversation.");
   }
   const failed = s?.failed ?? [],
-    required = s?.required ?? [];
+    required = s?.required ?? [],
+    expired = s?.expired ?? [];
   if (failed.length || s?.checks === "FAILURE" || s?.checks === "ERROR") {
     reasons.push(
       failed.length
@@ -44,6 +45,12 @@ function pullItem(scope: string, base: string, p: Pack["prs"][number]): Item {
         : "Checks failed",
     );
     steps.push("Inspect the failed checks before retrying.");
+  }
+  if (expired.length) {
+    reasons.push(
+      `${expired.length} likely expired approval${expired.length === 1 ? "" : "s"} (0 jobs)`,
+    );
+    steps.push("Update the PR branch to trigger new runs, then review and approve them.");
   }
   if (required.length) {
     reasons.push(
@@ -68,7 +75,8 @@ function pullItem(scope: string, base: string, p: Pack["prs"][number]): Item {
     if (!steps.length) steps.push("Check the merge requirements on GitHub.");
   }
   if (!s || s.incomplete || s.moreThreads) reasons.push("Incomplete PR data");
-  if (!s?.checks && !required.length && !failed.length) reasons.push("No check results");
+  if (!s?.checks && !required.length && !failed.length && !expired.length)
+    reasons.push("No check results");
   if (!steps.length)
     steps.push(
       s?.draft
@@ -88,6 +96,7 @@ function pullItem(scope: string, base: string, p: Pack["prs"][number]): Item {
     base,
     runs: [
       ...failed.map((r) => ({ ...r, state: "Failed" })),
+      ...expired.map((r) => ({ ...r, state: "Likely expired approval" })),
       ...required.map((r) => ({ ...r, state: "Action required" })),
     ],
   };

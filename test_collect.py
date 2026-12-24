@@ -86,3 +86,52 @@ class CollectorTests(unittest.TestCase):
         self.assertTrue(result["incomplete"])
         self.assertIsNone(result["checks"])
         self.assertFalse(result["failed"])
+
+    def test_expired_fork_approval(self):
+        import json
+
+        pull = dict(
+            number=7,
+            headRefOid="abc",
+            reviewThreads=dict(nodes=[], pageInfo=dict(hasNextPage=False)),
+            commits=dict(nodes=[]),
+            isDraft=False,
+            mergeStateStatus="BLOCKED",
+            reviewDecision=None,
+        )
+        run = dict(
+            head_sha="abc",
+            event="pull_request",
+            pull_requests=[],
+            name="Testing",
+            id=4,
+            conclusion="failure",
+            run_attempt=1,
+            created_at="2026-11-18T16:01:55Z",
+            updated_at="2026-12-18T16:01:55Z",
+            head_repository={"full_name": "fork/python-a"},
+        )
+        runs = [
+            run,
+            dict(run, id=5, updated_at="2026-12-18T16:01:54Z"),
+            dict(run, id=6, head_repository={"full_name": "klaasnicolaas/python-a"}),
+            dict(run, id=7, run_attempt=2),
+            dict(run, id=8, conclusion="action_required"),
+            dict(run, id=9, conclusion="timed_out"),
+            dict(run, id=10),
+            dict(run, id=11),
+        ]
+        with patch(
+            "collect.gh",
+            side_effect=[
+                json.dumps(dict(total_count=len(runs), workflow_runs=runs)),
+                '{"total_count":0}',
+                '{"total_count":1}',
+                RuntimeError(),
+            ],
+        ):
+            result = collect.signals("python-a", pull)
+        self.assertEqual([r["id"] for r in result["expired"]], [4])
+        self.assertEqual([r["id"] for r in result["required"]], [8])
+        self.assertEqual([r["id"] for r in result["failed"]], [5, 6, 7, 9, 10, 11])
+        self.assertTrue(result["incomplete"])

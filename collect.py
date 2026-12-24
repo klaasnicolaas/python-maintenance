@@ -6,7 +6,7 @@ import re
 import subprocess
 import time
 import tomllib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from registry import enrich
@@ -138,6 +138,32 @@ def pin(workflow):
     return list(match.groups()) if match else None
 
 
+def approval_expired(repo, run):
+    """Infer a fork approval timeout only when the first attempt ran no jobs."""
+    if (
+        run["conclusion"] != "failure"
+        or run["event"] != "pull_request"
+        or run.get("run_attempt") != 1
+    ):
+        return False
+    source = (run.get("head_repository") or {}).get("full_name")
+    if not source or source.casefold() == f"{OWNER}/{repo}".casefold():
+        return False
+    try:
+        duration = datetime.fromisoformat(run["updated_at"]) - datetime.fromisoformat(
+            run["created_at"]
+        )
+    except (KeyError, TypeError, ValueError):
+        return False
+    # Compare run timestamps, not the age of an old, immediately failed build.
+    if duration < timedelta(days=30):
+        return False
+    jobs = json.loads(
+        gh("api", f"repos/{OWNER}/{repo}/actions/runs/{run['id']}/jobs?per_page=1")
+    )
+    return jobs["total_count"] == 0
+
+
 def signals(repo, pull):
     """Only publish aggregate review evidence and workflow names on the PR head."""
     threads = pull["reviewThreads"]
@@ -152,6 +178,7 @@ def signals(repo, pull):
         checks=checks.get("state"),
         failed=[],
         required=[],
+        expired=[],
         incomplete=False,
     )
     try:
@@ -177,6 +204,11 @@ def signals(repo, pull):
             continue
         if run["conclusion"] in ("failure", "timed_out", "action_required"):
             key = "required" if run["conclusion"] == "action_required" else "failed"
+            try:
+                if approval_expired(repo, run):
+                    key = "expired"
+            except (RuntimeError, ValueError, KeyError, TypeError):
+                result["incomplete"] = True
             result[key].append(dict(name=run["name"] or "Workflow", id=run["id"]))
     return result
 
