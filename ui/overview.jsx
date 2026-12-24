@@ -31,7 +31,7 @@ import { Packages } from "./packages";
 function Distribution() {
   const [metric, set] = useState("tests"),
     open = useDetail();
-  const options = { tests: "Tests", stars: "Sterren", deps: "Dependencies" };
+  const options = { tests: "Tests", stars: "Stars", deps: "Dependencies" };
   const values = A.map((p) => ({
     p,
     name: p.n,
@@ -45,13 +45,13 @@ function Distribution() {
     <Panel
       title={
         <>
-          {options[metric]} per pakket
+          {options[metric]} by package
           <span className="block text-[13px] font-normal text-muted-foreground mt-1 tracking-normal">
             {
               {
-                tests: "Geslaagde tests op de ontwikkelversie van Python",
-                stars: "Sterren op GitHub",
-                deps: "Directe runtime-dependencies",
+                tests: "Tests passed on the development Python version",
+                stars: "Stars on GitHub",
+                deps: "Direct runtime dependencies",
               }[metric]
             }
           </span>
@@ -59,7 +59,7 @@ function Distribution() {
       }
       action={
         <Select
-          label="Grafiekwaarde"
+          label="Chart metric"
           options={options}
           set={set}
           value={metric}
@@ -129,14 +129,16 @@ function Distribution() {
         <span>
           <span className="inline-block size-2.5 mr-2 bg-(--purple) rounded-xs" />
           {fmt(values.reduce((s, x) => s + x.value, 0))}{" "}
-          {metric === "deps" ? "vermeldingen" : options[metric].toLowerCase()}
+          {metric === "deps"
+            ? "dependency entries"
+            : options[metric].toLowerCase()}
           {metric === "tests" && measured.length < A.length
-            ? " · " + measured.length + " metingen"
+            ? " · " + measured.length + " measurements"
             : ""}
         </span>
         <Button variant="link" asChild>
-          <a href={"#pakketten/" + metric}>
-            Bekijk ranglijst <ArrowRight />
+          <a href={"#packages/" + metric}>
+            View ranking <ArrowRight />
           </a>
         </Button>
       </div>
@@ -148,14 +150,16 @@ export function Overview() {
   const metrics = [
     [
       Package,
-      "Pakketten",
+      "Packages",
       A.length,
-      issues ? issues + " auditmeldingen" : "Conform de audit",
-      () => (location.hash = "pakketten"),
+      issues
+        ? issues + (issues === 1 ? " audit finding" : " audit findings")
+        : "Audit passed",
+      () => (location.hash = "packages"),
     ],
     [
       CircleCheck,
-      "CI geslaagd",
+      "CI passed",
       <>
         {green}
         <span className="text-muted-foreground text-base sm:text-xl font-medium">
@@ -163,21 +167,21 @@ export function Overview() {
           / {A.length}
         </span>
       </>,
-      "Laatste commit op main",
+      "Latest commit on main",
       () => open("ci"),
     ],
     [
       ShieldCheck,
-      "Gem. coverage",
+      "Avg. coverage",
       pct(avg),
-      passed + " van " + A.length + " op norm",
-      () => (location.hash = "pakketten/cov"),
+      passed + " of " + A.length + " meet target",
+      () => (location.hash = "packages/cov"),
     ],
     [
       GitPullRequest,
-      "Open PR’s",
+      "Open PRs",
       prs.length,
-      bots + " automatische updates",
+      bots + (bots === 1 ? " automated update" : " automated updates"),
       () => open("pulls"),
     ],
   ];
@@ -229,21 +233,21 @@ export function Overview() {
         })}
       </div>
       {issues > 0 && (
-        <Link href={gh + "/.github/issues/30"}>Bekijk auditmeldingen</Link>
+        <Link href={gh + "/.github/issues/30"}>View audit findings</Link>
       )}
       {opened.length > 0 && (
-        <Panel title="Lopend onderhoud">
+        <Panel title="Ongoing maintenance">
           <Events items={opened} />
         </Panel>
       )}
       <div className="grid gap-5 lg:grid-cols-[1.65fr_1fr]">
         <Distribution />
         <Panel
-          title="Recent afgerond"
+          title="Recently completed"
           action={
             <Button asChild variant="link" size="sm">
-              <a href="#onderhoud">
-                Alle epics <ArrowRight />
+              <a href="#maintenance">
+                All epics <ArrowRight />
               </a>
             </Button>
           }

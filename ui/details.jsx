@@ -46,9 +46,13 @@ function PackageDetails({ p }) {
       <div className="grid grid-cols-2 gap-3">
         {[
           ["Coverage", pct(p.cov), "Minimum " + p.min + "%"],
-          ["Geslaagde tests", p.tests ?? "—", "Python " + p.pin],
-          ["Python", p.pin, "Vereist " + p.py],
-          ["GitHub-sterren", p.stars, p.issues + " open issues"],
+          ["Tests passed", p.tests ?? "—", "Python " + p.pin],
+          ["Python", p.pin, "Requires " + p.py],
+          [
+            "GitHub stars",
+            p.stars,
+            p.issues + (p.issues === 1 ? " open issue" : " open issues"),
+          ],
         ].map(([label, v, hint]) => (
           <div key={label} className="p-3 bg-muted rounded-lg text-xs">
             {label}
@@ -58,12 +62,12 @@ function PackageDetails({ p }) {
         ))}
       </div>
       <div className="flex items-center justify-between">
-        <h2>CI op main</h2>
-        {p.job ? <Link href={p.job}>Testlog</Link> : "Geen testlog"}
+        <h2>CI on main</h2>
+        {p.job ? <Link href={p.job}>Test log</Link> : "No test log"}
       </div>
       <History p={p} n={40} />
       <p>
-        {hist(p)} van {p.history.length} commits groen · Nieuwste rechts
+        {hist(p)} of {p.history.length} commits passed · Latest on the right
         <br />
         Python {p.matrix.join(" / ")}
       </p>
@@ -81,8 +85,8 @@ function PackageDetails({ p }) {
       )}
       {Object.entries({
         Runtime: p.deps,
-        Optioneel: Object.values(p.optional).flat(),
-        Ontwikkeling: p.dev,
+        Optional: Object.values(p.optional).flat(),
+        Development: p.dev,
       }).map(
         ([kind, items]) =>
           items.length > 0 && (
@@ -116,7 +120,7 @@ function PackageDetails({ p }) {
       )}
       <details>
         <summary className="cursor-pointer py-2 font-medium">
-          Onderhoud per epic
+          Maintenance by epic
         </summary>
         {E.flatMap((e) =>
           e.links
@@ -130,7 +134,7 @@ function PackageDetails({ p }) {
             )),
         )}
       </details>
-      <h2>Laatste commits en eerdere afwijkingen</h2>
+      <h2>Recent commits and earlier CI issues</h2>
       <div className="divide-y">
         {p.history
           .filter((h, i) => i < 3 || h[2] !== "SUCCESS")
@@ -155,11 +159,11 @@ function Content({ type, item: x }) {
     return (
       <>
         <Badge variant="secondary">
-          {x.open ? "Open" : "Afgerond"} · {dt(x.date)}
+          {x.open ? "Open" : "Completed"} · {dt(x.date)}
         </Badge>
         <p>{x.title}</p>
         <p>
-          {x.done} van {x.total} taken afgerond
+          {x.done} of {x.total} {x.total === 1 ? "task" : "tasks"} completed
         </p>
         <Link href={gh + "/.github/issues/" + x.id}>Epic #{x.id}</Link>
         <h2>Pull requests · {x.links.length}</h2>
@@ -176,10 +180,13 @@ function Content({ type, item: x }) {
     );
   if (type === "dependency") {
     const matches = deps[x] || [];
+    const count = new Set(matches.map((a) => a.p)).size;
     return (
       <>
-        <p>{new Set(matches.map((a) => a.p)).size} pakketten · Alle soorten</p>
-        <p>Template · {data.baseline[x] || "Geen standaardvereiste"}</p>
+        <p>
+          {count} {count === 1 ? "package" : "packages"} · All types
+        </p>
+        <p>Template · {data.baseline[x] || "No default requirement"}</p>
         {[...new Set(matches.map((a) => a.range))].map((range) => (
           <div key={range}>
             <h2>{range}</h2>
@@ -202,8 +209,8 @@ function Content({ type, item: x }) {
     return (
       <>
         <p>
-          {green} van {A.length} groen. De balken tonen maximaal 40 commits per
-          pakket, nieuwste rechts.
+          {green} of {A.length} packages passed CI. Each bar shows up to 40
+          commits, with the latest on the right.
         </p>
         {[...A]
           .sort((a, b) => hist(a) - hist(b))
@@ -223,7 +230,7 @@ function Content({ type, item: x }) {
       <>
         <Pulls items={prs} />
         <Button asChild>
-          <a href="#pakketten/pr">Bekijk pakketten</a>
+          <a href="#packages/pr">View packages</a>
         </Button>
       </>
     );
@@ -231,10 +238,10 @@ function Content({ type, item: x }) {
     return (
       <>
         <p>
-          {sameCodecov} van {A.length} pakketten gebruiken de commit uit de
+          {sameCodecov} of {A.length} packages use the same commit as the
           template.
         </p>
-        <code>{data.codecov?.[0] || "Geen pin"}</code>
+        <code>{data.codecov?.[0] || "No pin"}</code>
         <Link
           href={
             gh +
@@ -249,29 +256,29 @@ function Content({ type, item: x }) {
     <>
       <p>{checkedAt} · Europe/Amsterdam</p>
       <p>
-        PyFleet leest vier keer per dag openbare GitHub-gegevens. Bij een
-        mislukte update blijft de vorige publicatie zichtbaar.
+        PyFleet refreshes public GitHub data four times a day. If a refresh
+        fails, the last successful update stays visible.
       </p>
       <h2>Audit</h2>
       <p>
-        {A.length} actieve pakketten en de template. De wekelijkse audit van{" "}
-        {dt(data.auditDate)} kan achterlopen op de actuele PR’s.
+        {A.length} active packages and the template. The weekly audit from{" "}
+        {dt(data.auditDate)} may not reflect the latest pull requests.
       </p>
-      <h2>Tests en coverage</h2>
+      <h2>Tests and coverage</h2>
       <p>
-        We gebruiken de eerste pytest-run van de geslaagde Python-job voor de
-        ontwikkelversie op main. Het gemiddelde telt elk gemeten pakket één keer
-        mee ({measured.length} van {A.length}). Een streepje betekent dat de
-        meting ontbreekt.
+        We use the first pytest run from the successful CI job for the
+        development Python version on main. Each package with a measurement
+        counts equally towards average coverage ({measured.length} of {A.length}
+        ). A dash indicates missing data.
       </p>
-      <h2>CI op main</h2>
+      <h2>CI on main</h2>
       <p>
-        Elke streep is één commit. Groen is geslaagd, oranje is mislukt en grijs
-        is onbekend of nog bezig. De nieuwste commit staat rechts.
+        Each mark represents a commit. Green means passed, orange means failed
+        and grey means pending or unknown. The latest commit is on the right.
       </p>
       <div className="flex flex-wrap gap-2">
         <Link href={gh + "/.github/issues/30"}>Audit #30</Link>
-        <Link href={gh + "/python-maintenance/actions"}>Verversingen</Link>
+        <Link href={gh + "/python-maintenance/actions"}>Refresh history</Link>
       </div>
     </>
   );
@@ -287,10 +294,10 @@ export function Details({ stack, set }) {
     package: item?.n,
     epic: titles[item?.id],
     dependency: item,
-    ci: "CI op main",
+    ci: "CI on main",
     pulls: "Open pull requests",
     codecov: "Codecov v" + data.codecov?.[1],
-    info: "Gegevensbronnen",
+    info: "Data sources",
   }[type];
   return (
     <Sheet
@@ -307,7 +314,7 @@ export function Details({ stack, set }) {
           {stack.length > 1 && (
             <Button
               variant="ghost"
-              aria-label="Terug"
+              aria-label="Back"
               onClick={() => set(stack.slice(0, -1))}
             >
               <ArrowLeft />
@@ -317,10 +324,10 @@ export function Details({ stack, set }) {
             {name || "Details"}
           </SheetTitle>
           <SheetDescription className="sr-only">
-            Details van PyFleet
+            PyFleet details
           </SheetDescription>
           <SheetClose asChild>
-            <Button variant="ghost" className="size-11" aria-label="Sluiten">
+            <Button variant="ghost" className="size-11" aria-label="Close">
               <X />
             </Button>
           </SheetClose>

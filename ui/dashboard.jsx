@@ -26,7 +26,13 @@ function App() {
       matchMedia("(prefers-color-scheme: dark)").matches,
     );
   const [page, mode] = path.slice(1).split("/"),
-    view = Object.hasOwn(nav, page) ? page : "overzicht";
+    // Keep bookmarks from the original Dutch dashboard working.
+    aliases = new Map([
+      ["overzicht", "overview"],
+      ["pakketten", "packages"],
+      ["onderhoud", "maintenance"],
+    ]),
+    view = Object.hasOwn(nav, page) ? page : (aliases.get(page) ?? "overview");
   useEffect(() => {
     function move() {
       route(location.hash);
@@ -64,18 +70,19 @@ function App() {
     ]);
   }
   const subtitle = {
-    overzicht:
-      "Onderhoud van " + A.length + " Python-pakketten en de template.",
-    pakketten: "Vergelijk releases, coverage en CI op main.",
-    onderhoud: closed.length + " afgeronde epics · " + opened.length + " open",
-    dependencies: "Vergelijk versie-eisen met de template.",
+    overview:
+      "Maintenance for " + A.length + " Python packages and the template.",
+    packages: "Compare releases, coverage and CI on main.",
+    maintenance:
+      closed.length + " completed epics · " + opened.length + " open",
+    dependencies: "Compare version requirements with the template.",
   };
   return (
     <DetailContext.Provider value={open}>
       <header className="border-b bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 md:h-[74px] gap-3 lg:gap-10">
           <a
-            href="#overzicht"
+            href="#overview"
             className="flex items-center gap-2 font-bold text-[23px] tracking-[-1px]"
           >
             <svg
@@ -93,7 +100,7 @@ function App() {
             PyFleet
           </a>
           <nav
-            aria-label="Hoofdnavigatie"
+            aria-label="Main navigation"
             className="max-md:fixed bottom-0 inset-x-0 z-30 bg-background max-md:border-t grid grid-cols-4 md:flex gap-1 max-md:p-1 max-md:pb-[calc(4px+env(safe-area-inset-bottom))]"
           >
             {Object.entries(nav).map(([id, [label]], i) => {
@@ -119,7 +126,7 @@ function App() {
           <div className="ml-auto flex items-center gap-1">
             <Button
               variant="ghost"
-              aria-label="Wissel kleurthema"
+              aria-label="Toggle colour theme"
               className="size-11 md:size-9"
               size="icon"
               onClick={() => toggle(!dark)}
@@ -130,7 +137,7 @@ function App() {
               href={gh}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="klaasnicolaas op GitHub"
+              aria-label="klaasnicolaas on GitHub"
               className="flex items-center gap-2 ml-2 pl-4 border-l text-[13px] font-semibold hover:text-primary"
             >
               <span className="rounded-full bg-[#272c45] text-white grid place-items-center size-8 text-xs">
@@ -147,20 +154,20 @@ function App() {
           <div>
             <div className="flex items-center gap-2 md:gap-3 flex-wrap">
               <h1>{nav[view][0]}</h1>
-              {view === "overzicht" && (
+              {view === "overview" && (
                 <Badge
                   variant="secondary"
                   className={"health " + (healthy ? "success" : "warning")}
                 >
                   <span className="size-1.5 rounded-full bg-current" />
-                  {healthy ? "Alles op orde" : "Aandacht nodig"}
+                  {healthy ? "All clear" : "Needs attention"}
                 </Badge>
               )}
             </div>
             <p className="mt-1 text-muted-foreground">{subtitle[view]}</p>
           </div>{" "}
           <Button
-            aria-label="Gegevensbronnen"
+            aria-label="Data sources"
             variant="outline"
             className="max-md:rounded-full max-md:w-11 md:h-10"
             onClick={() => open("info")}
@@ -169,11 +176,11 @@ function App() {
             <span className="hidden md:inline font-semibold">{checkedAt}</span>
           </Button>
         </div>
-        {view === "overzicht" ? (
+        {view === "overview" ? (
           <Overview />
-        ) : view === "pakketten" ? (
+        ) : view === "packages" ? (
           <Packages key={path} mode={mode} />
-        ) : view === "onderhoud" ? (
+        ) : view === "maintenance" ? (
           <Maintenance />
         ) : (
           <Dependencies />
@@ -181,13 +188,13 @@ function App() {
       </main>
       <footer className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center flex-wrap gap-1 pb-[calc(90px+env(safe-area-inset-bottom))] md:pb-6 text-muted-foreground">
         <Button variant="ghost" onClick={() => open("info")}>
-          Bronnen · {checkedAt}
+          Sources · {checkedAt}
         </Button>
         {[
           [gh, "klaasnicolaas"],
           [gh + "/.github/issues/30", "Audit #30"],
           [gh + "/pypackage-template", "Template"],
-          [gh + "/python-maintenance", "Broncode"],
+          [gh + "/python-maintenance", "Source code"],
         ].map(([href, name]) => (
           <Link key={href} href={href} variant="ghost">
             {name}
