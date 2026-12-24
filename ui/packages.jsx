@@ -25,6 +25,8 @@ import {
   ArrowUp,
   ArrowUpDown,
   Download,
+  Package,
+  Star,
   ArrowRight,
 } from "lucide-react";
 
@@ -169,7 +171,10 @@ export function Packages({ mode, preview = false }) {
                     onClick={() => open("package", p)}
                   >
                     <TableCell>
-                      <Button variant="link" className="p-0">
+                      <Button variant="link" className="p-0 has-[>svg]:px-0">
+                        <span className="brand rounded-lg p-1.5">
+                          <Package className="size-4" />
+                        </span>
                         {p.n}
                       </Button>
                     </TableCell>
@@ -179,9 +184,22 @@ export function Packages({ mode, preview = false }) {
                     <TableCell>
                       <History p={p} />
                     </TableCell>
-                    <TableCell>{pct(p.cov)}</TableCell>
+                    <TableCell>
+                      {p.cov != null && (
+                        <span className="hidden xl:inline-block w-14 h-1.5 rounded-full bg-muted align-middle mr-2">
+                          <span
+                            className="block h-full rounded-full bg-(--heat)"
+                            style={{ width: p.cov + "%" }}
+                          />
+                        </span>
+                      )}
+                      {pct(p.cov)}
+                    </TableCell>
                     <TableCell>{p.tests ?? "—"}</TableCell>
-                    <TableCell>{p.stars}</TableCell>
+                    <TableCell>
+                      <Star className="inline size-3.5 text-muted-foreground mr-1" />
+                      {p.stars}
+                    </TableCell>
                     <TableCell>{p.deps.length}</TableCell>
                     <TableCell>{p.prs.length}</TableCell>
                   </TableRow>

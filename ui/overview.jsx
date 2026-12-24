@@ -43,7 +43,20 @@ function Distribution() {
     .slice(0, 5);
   return (
     <Panel
-      title={options[metric] + " per pakket"}
+      title={
+        <>
+          {options[metric]} per pakket
+          <span className="block text-[13px] font-normal text-muted-foreground mt-1 tracking-normal">
+            {
+              {
+                tests: "Geslaagde tests op de ontwikkelversie van Python",
+                stars: "Sterren op GitHub",
+                deps: "Directe runtime-dependencies",
+              }[metric]
+            }
+          </span>
+        </>
+      }
       action={
         <Select
           label="Grafiekwaarde"
@@ -55,11 +68,21 @@ function Distribution() {
     >
       <div className="hidden md:block">
         <ChartContainer
-          className="h-68 w-full aspect-auto"
+          className="h-64 w-full aspect-auto"
           config={{ value: { label: options[metric], color: "var(--purple)" } }}
         >
           <BarChart data={values} margin={{ top: 8, right: 8, left: -16 }}>
-            <CartesianGrid vertical={false} />
+            <defs>
+              <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop stopColor="var(--purple)" />
+                <stop offset="1" stopColor="#6152de" />
+              </linearGradient>
+            </defs>
+            <CartesianGrid
+              vertical={false}
+              strokeDasharray="3 3"
+              stroke="var(--border)"
+            />
             <XAxis
               dataKey="name"
               tickLine={false}
@@ -71,7 +94,7 @@ function Distribution() {
             <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
             <Bar
               dataKey="value"
-              fill="var(--color-value)"
+              fill="url(#barGradient)"
               radius={[4, 4, 0, 0]}
               className="cursor-pointer"
               isAnimationActive={false}
@@ -104,6 +127,7 @@ function Distribution() {
       </div>
       <div className="flex flex-wrap items-center justify-between text-muted-foreground mt-3 text-xs">
         <span>
+          <span className="inline-block size-2.5 mr-2 bg-(--purple) rounded-xs" />
           {fmt(values.reduce((s, x) => s + x.value, 0))}{" "}
           {metric === "deps" ? "vermeldingen" : options[metric].toLowerCase()}
           {metric === "tests" && measured.length < A.length
@@ -132,7 +156,13 @@ export function Overview() {
     [
       CircleCheck,
       "CI geslaagd",
-      green + " / " + A.length,
+      <>
+        {green}
+        <span className="text-muted-foreground text-base sm:text-xl font-medium">
+          {" "}
+          / {A.length}
+        </span>
+      </>,
       "Laatste commit op main",
       () => open("ci"),
     ],
@@ -154,28 +184,49 @@ export function Overview() {
   return (
     <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
-        {metrics.map(([Icon, label, value, caption, click]) => (
-          <Card key={label} className="py-0">
-            <CardContent className="px-0">
-              <Button
-                variant="ghost"
-                onClick={click}
-                className="block w-full text-left h-auto whitespace-normal p-3 sm:p-5 rounded-xl"
-              >
-                <span className="flex items-center justify-between gap-1 text-[13px] sm:text-sm">
-                  {label}
-                  <Icon className="text-muted-foreground size-4" />
-                </span>
-                <strong className="block text-2xl sm:text-3xl tracking-tight font-semibold my-2">
-                  {value}
-                </strong>
-                <span className="block font-normal text-xs text-muted-foreground">
-                  {caption}
-                </span>
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
+        {metrics.map(([Icon, label, value, caption, click], i) => {
+          const good = (i === 0 && !issues) || (i === 2 && passed === A.length);
+          return (
+            <Card key={label} className="metric py-0">
+              <CardContent className="px-0">
+                <Button
+                  variant="ghost"
+                  onClick={click}
+                  className="relative block w-full text-left h-full whitespace-normal p-3 sm:p-5 rounded-[15px]"
+                >
+                  <span className="block pr-6 text-muted-foreground font-semibold text-xs sm:text-sm">
+                    {label}
+                    <span
+                      className={
+                        "metric-icon " +
+                        [
+                          "brand",
+                          green === A.length ? "success" : "warning",
+                          "info",
+                          "warning",
+                        ][i]
+                      }
+                    >
+                      <Icon className="size-4 sm:size-5" />
+                    </span>
+                  </span>
+                  <strong className="block text-2xl sm:text-[32px] tracking-tight font-bold my-2">
+                    {value}
+                  </strong>
+                  <span
+                    className={
+                      "flex items-center gap-1 font-normal text-xs sm:text-[13px] " +
+                      (good ? "text-(--green)" : "text-muted-foreground")
+                    }
+                  >
+                    {good && <CircleCheck className="size-3.5" />}
+                    {caption}
+                  </span>
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
       {issues > 0 && (
         <Link href={gh + "/.github/issues/30"}>Bekijk auditmeldingen</Link>
@@ -185,12 +236,12 @@ export function Overview() {
           <Events items={opened} />
         </Panel>
       )}
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[1.65fr_1fr]">
         <Distribution />
         <Panel
           title="Recent afgerond"
           action={
-            <Button asChild variant="ghost" size="sm">
+            <Button asChild variant="link" size="sm">
               <a href="#onderhoud">
                 Alle epics <ArrowRight />
               </a>
