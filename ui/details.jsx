@@ -1,3 +1,10 @@
+import {
+  Accordion,
+  AccordionTrigger,
+  AccordionItem,
+  AccordionContent,
+} from "./accordion";
+import { Progress } from "./progress";
 import { useRef, useLayoutEffect } from "react";
 import {
   Sheet,
@@ -83,57 +90,61 @@ function PackageDetails({ p }) {
           <Pulls items={prs.filter((r) => r.p === p)} />
         </>
       )}
-      {Object.entries({
-        Runtime: p.deps,
-        Optional: Object.values(p.optional).flat(),
-        Development: p.dev,
-      }).map(
-        ([kind, items]) =>
-          items.length > 0 && (
-            <details key={kind} open={kind === "Runtime"}>
-              <summary className="font-medium cursor-pointer py-2">
-                {kind} ({items.length})
-              </summary>
-              <div className="flex flex-wrap gap-2">
-                {items.map((item, i) => (
-                  <Button
-                    key={i}
-                    size="sm"
-                    className="whitespace-normal h-auto py-2"
-                    variant="outline"
-                    onClick={() =>
-                      open(
-                        "dependency",
-                        item
-                          .match(/^[\w.-]+/)[0]
-                          .toLowerCase()
-                          .replaceAll("_", "-"),
-                      )
-                    }
-                  >
-                    {item}
-                  </Button>
-                ))}
-              </div>
-            </details>
-          ),
-      )}
-      <details>
-        <summary className="cursor-pointer py-2 font-medium">
-          Maintenance by epic
-        </summary>
-        {E.flatMap((e) =>
-          e.links
-            .filter(([pkg]) => pkg === "python-" + p.n)
-            .map(([pkg, num]) => (
-              <Row
-                key={e.id + "-" + num}
-                href={repo(p) + "/pull/" + num}
-                title={titles[e.id] + " · #" + num}
-              />
-            )),
+      <Accordion type="multiple" defaultValue={["Runtime"]}>
+        {Object.entries({
+          Runtime: p.deps,
+          Optional: Object.values(p.optional).flat(),
+          Development: p.dev,
+        }).map(
+          ([kind, items]) =>
+            items.length > 0 && (
+              <AccordionItem key={kind} value={kind}>
+                <AccordionTrigger>
+                  {kind} ({items.length})
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="flex flex-wrap gap-2">
+                    {items.map((item, i) => (
+                      <Button
+                        key={i}
+                        size="sm"
+                        className="whitespace-normal h-auto py-2"
+                        variant="outline"
+                        onClick={() =>
+                          open(
+                            "dependency",
+                            item
+                              .match(/^[\w.-]+/)[0]
+                              .toLowerCase()
+                              .replaceAll("_", "-"),
+                          )
+                        }
+                      >
+                        {item}
+                      </Button>
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            ),
         )}
-      </details>
+        <AccordionItem value="epics">
+          <AccordionTrigger>Maintenance by epic</AccordionTrigger>
+          <AccordionContent>
+            {E.flatMap((e) =>
+              e.links
+                .filter(([pkg]) => pkg === "python-" + p.n)
+                .map(([pkg, num]) => (
+                  <Row
+                    key={e.id + "-" + num}
+                    href={repo(p) + "/pull/" + num}
+                    title={titles[e.id] + " · #" + num}
+                  />
+                )),
+            )}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
       <h2>Recent commits and earlier CI issues</h2>
       <div className="divide-y">
         {p.history
@@ -165,6 +176,12 @@ function Content({ type, item: x }) {
         <p>
           {x.done} of {x.total} {x.total === 1 ? "task" : "tasks"} completed
         </p>
+        {x.total > 0 && (
+          <Progress
+            aria-label="Task completion"
+            value={(100 * x.done) / x.total}
+          />
+        )}
         <Link href={gh + "/.github/issues/" + x.id}>Epic #{x.id}</Link>
         <h2>Pull requests · {x.links.length}</h2>
         <div className="divide-y">

@@ -278,7 +278,8 @@ def build():
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir()
-    shutil.copyfile("web/index.html", SITE / "index.html")
+    for asset in ("index.html", "favicon.svg"):
+        shutil.copyfile(Path("web") / asset, SITE / asset)
     (SITE / "data.js").write_text(
         "const data="
         + json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")

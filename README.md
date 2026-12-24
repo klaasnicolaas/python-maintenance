@@ -29,4 +29,6 @@ Open [localhost](http://127.0.0.1:8000/).
 
 ## Interface
 
-The dashboard uses React and [shadcn/ui](https://ui.shadcn.com/) with Tailwind CSS. Button, Badge, Card, Sheet, Table, Input, Navigation Menu, Select and Chart come from the New York registry with local imports. See [the upstream license](ui/LICENSE.md). The build bundles all browser dependencies locally.
+The dashboard uses React and [shadcn/ui](https://ui.shadcn.com/) with Tailwind CSS. Button, Badge, Card, Sheet, Table, Input, Navigation Menu, Select, Dropdown Menu, Accordion, Empty, Kbd, Progress and Chart come from the New York registry with local imports. See [the upstream license](ui/LICENSE.md). The build bundles all browser dependencies locally.
+
+The package and dependency views use the shadcn data table pattern with TanStack Table. Search, filters and sorting apply before pagination. The package CSV includes every matching row in the selected order, independently of column visibility.

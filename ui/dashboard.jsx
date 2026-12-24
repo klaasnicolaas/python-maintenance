@@ -48,7 +48,7 @@ function App() {
     function shortcut(e) {
       if (
         e.key === "/" &&
-        !document.querySelector("[role=dialog], [role=listbox]") &&
+        !document.querySelector("[role=dialog], [role=listbox], [role=menu]") &&
         !["INPUT", "SELECT"].includes(e.target.tagName)
       ) {
         e.preventDefault();
