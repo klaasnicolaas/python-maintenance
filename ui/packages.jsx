@@ -50,13 +50,13 @@ export function Packages({ mode, preview = false }) {
     <Panel
       title={
         <>
-          Pakketten <Badge variant="secondary">{items.length}</Badge>
+          Packages <Badge variant="secondary">{items.length}</Badge>
         </>
       }
       action={
-        <Tools q={q} search={search} hint="Zoek pakket…">
+        <Tools q={q} search={search} hint="Search packages…">
           <Select
-            label="Filter pakketten"
+            label="Filter packages"
             value={filter}
             set={setFilter}
             options={filterNames}
@@ -64,7 +64,7 @@ export function Packages({ mode, preview = false }) {
           {!preview && (
             <Button
               variant="outline"
-              aria-label="Exporteer CSV"
+              aria-label="Export CSV"
               onClick={() => exportCsv(items)}
             >
               <Download />
@@ -85,9 +85,9 @@ export function Packages({ mode, preview = false }) {
         <>
           <div className="lg:hidden">
             <div className="flex items-center gap-2 pb-2 border-b">
-              <span className="mr-auto text-muted-foreground">Sorteer op</span>
+              <span className="mr-auto text-muted-foreground">Sort by</span>
               <Select
-                label="Sorteer op"
+                label="Sort by"
                 options={cols}
                 value={sort}
                 set={change}
@@ -96,7 +96,7 @@ export function Packages({ mode, preview = false }) {
                 variant="outline"
                 size="icon"
                 className="size-11"
-                aria-label="Keer volgorde om"
+                aria-label="Reverse order"
                 onClick={() => direction(-dir)}
               >
                 {arrow}
@@ -120,8 +120,9 @@ export function Packages({ mode, preview = false }) {
                       {(p.prs.length > 0 ||
                         ["stars", "deps", "prs"].includes(sort)) && (
                         <span className="block mt-1">
-                          {p.stars} sterren · {p.deps.length} runtime ·{" "}
-                          {p.prs.length} PR’s
+                          {p.stars} {p.stars === 1 ? "star" : "stars"} ·{" "}
+                          {p.deps.length} runtime · {p.prs.length}{" "}
+                          {p.prs.length === 1 ? "PR" : "PRs"}
                         </span>
                       )}
                       {sort === "ci" && <History p={p} />}
@@ -211,8 +212,8 @@ export function Packages({ mode, preview = false }) {
       )}
       {short && (
         <Button variant="ghost" className="w-full border-t mt-2" asChild>
-          <a href="#pakketten">
-            Alle {A.length} pakketten bekijken <ArrowRight />
+          <a href="#packages">
+            View all {A.length} packages <ArrowRight />
           </a>
         </Button>
       )}

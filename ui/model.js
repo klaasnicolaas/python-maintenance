@@ -2,41 +2,41 @@ const A = data.packs,
   E = data.epics,
   gh = "https://github.com/klaasnicolaas",
   repo = (p) => gh + "/python-" + p.n;
-const fmt = (x) => x.toLocaleString("nl-NL", { maximumFractionDigits: 2 }),
+const fmt = (x) => x.toLocaleString("en-GB", { maximumFractionDigits: 2 }),
   dt = (x) =>
-    new Date(x).toLocaleDateString("nl-NL", {
+    new Date(x).toLocaleDateString("en-GB", {
       day: "numeric",
       month: "short",
       year: "numeric",
       timeZone: "Europe/Amsterdam",
     });
 const nav = {
-  overzicht: ["Overzicht", "layout-dashboard"],
-  pakketten: ["Pakketten", "package"],
-  onderhoud: ["Onderhoud", "list-checks"],
+  overview: ["Overview", "layout-dashboard"],
+  packages: ["Packages", "package"],
+  maintenance: ["Maintenance", "list-checks"],
   dependencies: ["Dependencies", "workflow"],
 };
 const titles = {
-  50: "PyFleet op GitHub Pages",
-  47: "Automatische epictracking",
-  46: "Codecov en aresponses",
-  45: "Pytest-uitvoer gelijktrekken",
-  43: "GitHub Actions-rechten",
-  41: "Onderhoudsdashboard vernieuwen",
-  38: "Workflowvarianten herkennen",
-  34: "Lokale workflowverschillen",
-  33: "Nauwkeurigheid van de audit",
-  32: "Pakkettemplate moderniseren",
-  28: "CI-jobnamen en coverage",
-  27: "Automatische pakketaudit",
-  26: "Minimumversies testen",
-  25: "Dubbele CI-runs voorkomen",
-  24: "Wheels in schone omgevingen testen",
-  23: "Tijdzones en lokale tijd",
-  22: "Python 3.15 als standaard",
-  21: "Devcontainers vernieuwen",
-  14: "Ondersteuning voor Python 3.15",
-  8: "Migratie van Poetry naar uv",
+  50: "PyFleet on GitHub Pages",
+  47: "Automatic epic tracking",
+  46: "Codecov and aresponses",
+  45: "Standardise pytest output",
+  43: "GitHub Actions permissions",
+  41: "Redesign the maintenance dashboard",
+  38: "Detect workflow variants",
+  34: "Local workflow differences",
+  33: "Audit accuracy",
+  32: "Modernise the package template",
+  28: "CI job names and coverage",
+  27: "Automated package audit",
+  26: "Test minimum versions",
+  25: "Prevent duplicate CI runs",
+  24: "Test wheels in clean environments",
+  23: "Time zones and local time",
+  22: "Set Python 3.15 as the default",
+  21: "Update dev containers",
+  14: "Python 3.15 support",
+  8: "Migrate from Poetry to uv",
 };
 for (const e of E) titles[e.id] ??= e.title;
 const closed = E.filter((e) => !e.open),
@@ -53,7 +53,7 @@ const issues =
   A.filter((p) => p.findings.length).length +
   Number(data.templateFindings.length > 0);
 const healthy = green === A.length && !issues && !bots && passed === A.length;
-const checkedAt = new Date(data.updated).toLocaleString("nl-NL", {
+const checkedAt = new Date(data.updated).toLocaleString("en-GB", {
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -63,12 +63,12 @@ const checkedAt = new Date(data.updated).toLocaleString("nl-NL", {
 });
 const status = (h) =>
   ({
-    SUCCESS: "Geslaagd",
-    FAILURE: "Mislukt",
-    ERROR: "Fout",
-    PENDING: "Bezig",
-    EXPECTED: "Wacht",
-  })[h[2]] || "Onbekend";
+    SUCCESS: "Passed",
+    FAILURE: "Failed",
+    ERROR: "Error",
+    PENDING: "Running",
+    EXPECTED: "Pending",
+  })[h[2]] || "Unknown";
 const statusClass = (h) =>
   h[2] == "SUCCESS"
     ? "green"
@@ -89,31 +89,35 @@ const deps = Object.create(null);
 for (const p of A)
   for (const [kind, items] of Object.entries({
     Runtime: p.deps,
-    Ontwikkeling: p.dev,
-    Optioneel: Object.values(p.optional).flat(),
+    Development: p.dev,
+    Optional: Object.values(p.optional).flat(),
   }))
     for (const item of items) {
       const [, name, range] = item.match(/^([\w.-]+)(.*)$/),
         key = name.toLowerCase().replaceAll("_", "-");
-      (deps[key] ??= []).push({ p, kind, range: range || "Geen versiepin" });
+      (deps[key] ??= []).push({
+        p,
+        kind,
+        range: range || "No version constraint",
+      });
     }
 const filterNames = {
-  all: "Alle pakketten",
-  pr: "Open PR’s",
-  cov: "Coverage onder 100%",
-  ci: "Eerder CI-falen",
-  extra: "Optionele dependencies",
-  high: "Drempel 95%",
+  all: "All packages",
+  pr: "Open PRs",
+  cov: "Coverage below 100%",
+  ci: "Past CI failures",
+  extra: "Optional dependencies",
+  high: "95% threshold",
 };
 const cols = {
-  n: "Pakket",
+  n: "Package",
   release: "Release",
   ci: "CI · 20 commits",
   cov: "Coverage",
   tests: "Tests",
-  stars: "Sterren",
+  stars: "Stars",
   deps: "Runtime",
-  prs: "PR’s",
+  prs: "PRs",
 };
 function filtered(q, filter, sort, dir) {
   const get = (p) =>
@@ -148,15 +152,15 @@ function filtered(q, filter, sort, dir) {
 function exportCsv(items) {
   let lines = [
     [
-      "Pakket",
+      "Package",
       "Release",
-      "Release datum",
+      "Release date",
       "Python",
-      "CI main",
+      "CI on main",
       "Coverage %",
-      "Drempel %",
+      "Threshold %",
       "Tests",
-      "Sterren",
+      "Stars",
       "PRs",
       "Repository",
     ],

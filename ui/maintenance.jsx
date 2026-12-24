@@ -36,22 +36,22 @@ export function Maintenance() {
     <>
       <Panel
         title={"Open pull requests · " + prs.length}
-        action={<Link href={gh + "/.github/issues/30"}>GitHub-audit</Link>}
+        action={<Link href={gh + "/.github/issues/30"}>GitHub audit</Link>}
       >
         <Pulls items={prs} />
       </Panel>
       <Panel
         title={"Epics · " + list.length}
         action={
-          <Tools q={q} search={search} hint="Zoek op titel of #…">
+          <Tools q={q} search={search} hint="Search by title or #…">
             <Select
-              label="Sorteer epics"
+              label="Sort epics"
               value={sort}
               set={set}
               options={{
-                recent: "Nieuwste eerst",
-                old: "Oudste eerst",
-                size: "Meeste taken",
+                recent: "Newest first",
+                old: "Oldest first",
+                size: "Most tasks",
               }}
             />
           </Tools>
@@ -104,36 +104,36 @@ export function Dependencies() {
                     : open("dependency", name)
                 }
               >
-                Bekijk
+                View
               </Button>
             }
           >
-            {count} van {A.length} gelijk aan de template
+            {count} of {A.length} match the template
           </Panel>
         ))}
       </div>
       <Panel
         title={"Dependencies · " + list.length}
         action={
-          <Tools q={q} search={search} hint="Zoek dependency…">
+          <Tools q={q} search={search} hint="Search dependencies…">
             <Select
-              label="Soort dependency"
+              label="Dependency type"
               value={kind}
               set={set}
               options={{
-                all: "Alle soorten",
+                all: "All types",
                 Runtime: "Runtime",
-                Ontwikkeling: "Ontwikkeling",
-                Optioneel: "Optioneel",
-                diff: "Meerdere eisen",
+                Development: "Development",
+                Optional: "Optional",
+                diff: "Multiple requirements",
               }}
             />
           </Tools>
         }
       >
         <p className="text-muted-foreground mb-4">
-          Versie-eisen uit pyproject.toml. De geïnstalleerde versies in uv.lock
-          kunnen afwijken.
+          These requirements come from pyproject.toml. Versions in uv.lock may
+          differ.
         </p>
         {!list.length ? (
           <Empty
@@ -151,9 +151,9 @@ export function Dependencies() {
                   title={k}
                   sub={
                     count +
-                    " pakketten · " +
+                    (count === 1 ? " package · " : " packages · ") +
                     (variants.length > 1
-                      ? variants.length + " varianten"
+                      ? variants.length + " variants"
                       : variants[0])
                   }
                   onClick={() => open("dependency", k)}
@@ -164,9 +164,11 @@ export function Dependencies() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    {["Naam", "Soort", "Pakketten", "Versie-eisen"].map((t) => (
-                      <TableHead key={t}>{t}</TableHead>
-                    ))}
+                    {["Name", "Type", "Packages", "Version requirements"].map(
+                      (t) => (
+                        <TableHead key={t}>{t}</TableHead>
+                      ),
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -186,7 +188,7 @@ export function Dependencies() {
                       <TableCell>
                         <Badge variant="secondary">
                           {variants.length > 1
-                            ? variants.length + " varianten"
+                            ? variants.length + " variants"
                             : variants[0]}
                         </Badge>
                       </TableCell>

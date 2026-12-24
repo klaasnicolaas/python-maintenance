@@ -73,9 +73,9 @@ export function Tools({ hint, q, search, children }) {
 export function Empty({ reset }) {
   return (
     <div className="flex flex-wrap justify-center gap-3 items-center py-6">
-      Geen resultaten{" "}
+      No results{" "}
       <Button variant="outline" onClick={reset}>
-        Wis filters
+        Clear filters
       </Button>
     </div>
   );
@@ -142,7 +142,7 @@ export function Events({ items }) {
                 e.done +
                 "/" +
                 e.total +
-                (e.total === 1 ? " taak" : " taken")
+                (e.total === 1 ? " task" : " tasks")
               : "")
           }
         />
@@ -163,12 +163,12 @@ export function Pulls({ items }) {
               {r.title}
             </span>
           }
-          sub={r.p.n + " #" + r.num + (r.bot ? " · Automatisch" : "")}
+          sub={r.p.n + " #" + r.num + (r.bot ? " · Automated" : "")}
         />
       ))}
     </div>
   ) : (
-    <p>Geen open pull requests.</p>
+    <p>No open pull requests.</p>
   );
 }
 export function State({ commit }) {
@@ -188,7 +188,7 @@ export function History({ p, n = 20 }) {
     <div
       role="img"
       aria-label={
-        hist(p, n) + " van " + Math.min(n, p.history.length) + " commits groen"
+        hist(p, n) + " of " + Math.min(n, p.history.length) + " commits passed"
       }
       className="flex h-5 min-w-24 gap-0.5"
     >
