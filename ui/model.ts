@@ -16,6 +16,7 @@ const nav = {
   overview: ["Overview", "layout-dashboard"],
   actions: ["Action Center", "list-todo"],
   trends: ["Trends", "chart-line"],
+  releases: ["Releases", "tags"],
   packages: ["Packages", "package"],
   maintenance: ["Maintenance", "list-checks"],
   dependencies: ["Dependencies", "workflow"],

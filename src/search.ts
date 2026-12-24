@@ -6,6 +6,20 @@ export const params = z.object({
   q: text,
   sort: text,
   project: text,
+  release: z
+    .enum([
+      "all",
+      "source",
+      "ahead",
+      "identical",
+      "new",
+      "unknown",
+      "pr",
+      "draft",
+      "local",
+    ])
+    .optional()
+    .catch(undefined),
   until: z.iso.date().optional().catch(undefined),
   days: z.coerce
     .string()

@@ -9,6 +9,7 @@ for (const width of [390, 1300]) {
     "overview",
     "actions",
     "trends",
+    "releases",
     "packages",
     "maintenance",
     "dependencies",

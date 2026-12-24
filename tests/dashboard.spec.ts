@@ -49,6 +49,7 @@ for (const title of [
   "Overview",
   "Action Center",
   "Trends",
+  "Releases",
   "Packages",
   "Maintenance",
   "Dependencies",

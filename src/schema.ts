@@ -10,6 +10,7 @@ const pulls = z
     num,
     title: str,
     bot: z.boolean(),
+    releasePR: z.boolean().optional(),
     signals: z
       .object({
         draft: z.boolean(),
@@ -33,6 +34,16 @@ const pack = z.object({
   stars: num,
   issues: num,
   release: str,
+  comparison: z.object({
+    base: str.nullable(),
+    head: str,
+    state: z.enum(["ahead", "behind", "identical", "diverged", "unknown", "new"]),
+    ahead: num.int().nonnegative().nullable(),
+    sourceFiles: num.int().nonnegative().nullable(),
+    partial: z.boolean(),
+    commits: z.tuple([str, str]).array(),
+  }),
+  drafter: z.object({ id: num.int().positive(), status: str }).nullable(),
   date: str,
   py: str,
   pin: str,

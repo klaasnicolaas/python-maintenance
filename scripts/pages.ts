@@ -35,6 +35,7 @@ for (const pack of data.packs) {
 for (const route of [
   "",
   "trends",
+  "releases",
   "actions",
   "maintenance",
   "packages",

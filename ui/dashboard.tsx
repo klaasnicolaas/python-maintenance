@@ -19,6 +19,7 @@ import {
   Package,
   PanelsTopLeft,
   Sun,
+  Tags,
   Workflow,
   X,
 } from "lucide-react";
@@ -52,6 +53,7 @@ type View = keyof typeof nav;
 const paths = {
   overview: "/",
   trends: "/trends/",
+  releases: "/releases/",
   actions: "/actions/",
   packages: "/packages/",
   dependencies: "/dependencies/",
@@ -61,6 +63,7 @@ const views = Object.keys(nav) as View[];
 const icons = {
   overview: LayoutDashboard,
   trends: ChartLine,
+  releases: Tags,
   actions: ListTodo,
   packages: Package,
   maintenance: ListChecks,
@@ -92,7 +95,7 @@ function DashboardFooter({
   const resourceClass =
     "justify-start gap-2 text-[13px] text-muted-foreground max-lg:h-11 max-lg:has-[>svg]:px-2";
   return (
-    <footer className="border-t bg-card">
+    <footer className="mt-auto border-t bg-card">
       <div className="mx-auto max-w-7xl px-4 sm:px-7 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3 sm:grid-cols-[1fr_auto_auto] lg:py-5 lg:gap-5">
         <div>
           <div className="flex items-center gap-1 text-[13px]">
@@ -346,6 +349,7 @@ export function App() {
   const subtitle = {
     overview: `Maintenance for ${A.length} Python packages and the template.`,
     actions: "Prioritised checks, reviews and maintenance across the fleet.",
+    releases: "Compare published tags with the default branch. Publishing stays manual.",
     trends: "Daily package measurements · UTC",
     packages: "Compare releases, coverage and CI on main.",
     maintenance: `${closed.length} completed epics · ${opened.length} open`,
@@ -354,7 +358,7 @@ export function App() {
   return (
     <DetailContext.Provider value={open}>
       <header className="border-b bg-card max-md:sticky max-md:top-0 max-md:z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-1 md:gap-3 lg:gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-1 md:gap-3 lg:gap-3 xl:gap-5">
           <RouteLink
             ref={topLink}
             to="/"
@@ -377,7 +381,7 @@ export function App() {
                     <NavigationMenuLink
                       asChild
                       active={view === id}
-                      className="items-center justify-center rounded-lg font-medium text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-primary md:flex-row md:gap-2 md:h-9 lg:px-3"
+                      className="items-center justify-center rounded-lg font-medium text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-primary md:flex-row md:gap-2 md:h-9 lg:px-2 xl:px-3"
                     >
                       <RouteLink
                         to={paths[id]}
@@ -410,7 +414,7 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className="max-w-7xl mx-auto px-4 sm:px-7 py-6 sm:py-8 space-y-5">
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-7 py-6 sm:py-8 space-y-5">
         <div className="flex items-start md:items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 md:gap-3 flex-wrap">
