@@ -4,6 +4,27 @@ const str = z.string(),
   num = z.number(),
   strings = str.array();
 const pin = z.tuple([str, str]).nullable();
+const run = z.object({ name: str, id: num.int().positive() });
+const pulls = z
+  .object({
+    num,
+    title: str,
+    bot: z.boolean(),
+    signals: z
+      .object({
+        draft: z.boolean(),
+        merge: str,
+        review: str.nullable(),
+        unresolved: num,
+        moreThreads: z.boolean(),
+        checks: str.nullable(),
+        incomplete: z.boolean(),
+        failed: run.array(),
+        required: run.array(),
+      })
+      .optional(),
+  })
+  .array();
 const pack = z.object({
   n: str,
   name: str,
@@ -25,7 +46,7 @@ const pack = z.object({
   history: z.tuple([str, str, str, str]).array().min(1),
   codecov: pin,
   findings: strings,
-  prs: z.object({ num, title: str, bot: z.boolean() }).array(),
+  prs: pulls,
 });
 const epic = z.object({
   id: num,
@@ -42,6 +63,7 @@ export const snapshot = z.object({
   baseline: z.record(str, str),
   codecov: pin,
   templateFindings: strings,
+  template: z.object({ prs: pulls, sha: str, checks: str }).optional(),
   packs: pack.array().min(1),
   epics: epic.array(),
 });

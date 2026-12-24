@@ -55,7 +55,11 @@ def repositories(names):
       nameWithOwner visibility isArchived stargazerCount
       latestRelease{tagName publishedAt}
       issues(states:OPEN){totalCount}
-      pullRequests(states:OPEN,first:100){pageInfo{hasNextPage} nodes{number title author{login}}}
+      pullRequests(states:OPEN,first:100){pageInfo{hasNextPage} nodes{
+        number title author{login} isDraft headRefOid mergeStateStatus reviewDecision
+        reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}
+        commits(last:1){nodes{commit{statusCheckRollup{state}}}}
+      }}
       project:object(expression:"HEAD:pyproject.toml"){... on Blob{text}}
       python:object(expression:"HEAD:.python-version"){... on Blob{text}}
       tests:object(expression:"HEAD:.github/workflows/tests.yaml"){... on Blob{text}}
@@ -132,6 +136,62 @@ def pin(workflow):
     return list(match.groups()) if match else None
 
 
+def signals(repo, pull):
+    """Only publish aggregate review evidence and workflow names on the PR head."""
+    threads = pull["reviewThreads"]
+    commit = pull["commits"]["nodes"]
+    checks = (commit[0]["commit"]["statusCheckRollup"] if commit else None) or {}
+    result = dict(
+        draft=pull["isDraft"],
+        merge=pull["mergeStateStatus"],
+        review=pull["reviewDecision"],
+        unresolved=sum(not thread["isResolved"] for thread in threads["nodes"]),
+        moreThreads=threads["pageInfo"]["hasNextPage"],
+        checks=checks.get("state"),
+        failed=[],
+        required=[],
+        incomplete=False,
+    )
+    try:
+        response = json.loads(
+            gh(
+                "api",
+                f"repos/{OWNER}/{repo}/actions/runs?head_sha={pull['headRefOid']}&per_page=100",
+            )
+        )
+    except RuntimeError:
+        result["incomplete"] = True
+        return result
+    runs = response["workflow_runs"]
+    result["incomplete"] = response["total_count"] > len(runs)
+    for run in runs:
+        if run["event"] not in ("pull_request", "pull_request_target"):
+            continue
+        if run["head_sha"] != pull["headRefOid"]:
+            continue
+        if run["pull_requests"] and not any(
+            p["number"] == pull["number"] for p in run["pull_requests"]
+        ):
+            continue
+        if run["conclusion"] in ("failure", "timed_out", "action_required"):
+            key = "required" if run["conclusion"] == "action_required" else "failed"
+            result[key].append(dict(name=run["name"] or "Workflow", id=run["id"]))
+    return result
+
+
+def pull_requests(name, row):
+    return [
+        dict(
+            num=p["number"],
+            signals=signals(name, p),
+            title=p["title"],
+            bot=(p["author"] or {}).get("login", "").removesuffix("[bot]")
+            in ("renovate", "dependabot", "github-actions"),
+        )
+        for p in row["pullRequests"]["nodes"]
+    ]
+
+
 def package(entry):
     name, row = entry
     head = row["defaultBranchRef"]["target"]
@@ -155,15 +215,6 @@ def package(entry):
                 commit["messageHeadline"][:105],
             ]
         )
-    pulls = [
-        dict(
-            num=p["number"],
-            title=p["title"],
-            bot=(p["author"] or {}).get("login", "").removesuffix("[bot]")
-            in ("renovate", "dependabot", "github-actions"),
-        )
-        for p in row["pullRequests"]["nodes"]
-    ]
     return dict(
         n=name[7:],
         name=project["name"],
@@ -172,7 +223,7 @@ def package(entry):
         issues=row["issues"]["totalCount"],
         release=release.get("tagName", ""),
         date=(release.get("publishedAt") or "")[:10],
-        prs=pulls,
+        prs=pull_requests(name, row),
         py=project["requires-python"],
         pin=version,
         matrix=matrix,
@@ -265,7 +316,16 @@ def build():
         )
     for p in packs:
         p["findings"] = snapshot.get("python-" + p["n"], ["data unavailable"])
+    _, template = next(repositories([TEMPLATE]))
+    target = template["defaultBranchRef"]["target"]
     data = dict(
+        template=dict(
+            prs=pull_requests(TEMPLATE, template),
+            sha=target["oid"],
+            checks=(target["history"]["nodes"][0]["statusCheckRollup"] or {}).get(
+                "state", "UNKNOWN"
+            ),
+        ),
         packs=packs,
         epics=epics,
         baseline=baseline,

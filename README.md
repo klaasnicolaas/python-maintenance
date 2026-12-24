@@ -33,6 +33,14 @@ TanStack Start runs in SPA mode with Vite and strict TypeScript. The dashboard u
 
 The package and dependency views use the shadcn data table pattern with TanStack Table. Search, filters and sorting apply before pagination. The package CSV includes every matching row in the selected order, independently of column visibility.
 
+## Action Center
+
+[Open the queue](https://klaasnicolaas.github.io/python-maintenance/actions/) or share a [filtered view](https://klaasnicolaas.github.io/python-maintenance/actions/?priority=fix). Select a priority card to filter the list. Search matches package names, PR numbers, workflow names and reasons.
+
+PyFleet groups evidence by PR and links directly to the affected runs. It checks the latest PR commit, review decision, unresolved conversations and merge status. The collector reads up to 100 workflow runs and 100 review threads per PR and flags incomplete results. Workflow failures can still appear when the combined commit status is green. Confirm current merge requirements on GitHub before acting.
+
+The queue also includes default branch checks, weekly audit findings and package coverage below the configured target. A missing measurement after successful CI is a review item. Failed or pending CI does not generate an extra missing coverage alert. The queue is read-only and reflects the last successful refresh.
+
 ## Routes and data
 
 TanStack Router stores searches, filters, sorting and the current detail sheet in the URL. Try [a package](https://klaasnicolaas.github.io/python-maintenance/packages/?package=antwerpen), [a dependency](https://klaasnicolaas.github.io/python-maintenance/dependencies/?dependency=aiohttp) or [an epic](https://klaasnicolaas.github.io/python-maintenance/maintenance/?epic=51). Existing hash bookmarks redirect to the corresponding routes.
@@ -53,6 +61,6 @@ npm test
 npm run lighthouse
 ```
 
-Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all four views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
+Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all five views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
 
 CI retains quality reports for seven days. Scheduled refreshes run browser checks and skip Lighthouse. On main, a failed build or deployment opens a single tracking issue. The next successful deployment closes it. A missed scheduler invocation cannot trigger this alert. Check the [scheduled runs](https://github.com/klaasnicolaas/python-maintenance/actions/workflows/pages.yaml?query=event%3Aschedule) if the timestamp stops advancing.

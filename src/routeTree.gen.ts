@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ActionsRouteImport } from './routes/actions'
 import { Route as DependenciesRouteImport } from './routes/dependencies'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as PackagesRouteImport } from './routes/packages'
@@ -17,6 +18,11 @@ import { Route as PackagesRouteImport } from './routes/packages'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActionsRoute = ActionsRouteImport.update({
+  id: '/actions',
+  path: '/actions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DependenciesRoute = DependenciesRouteImport.update({
@@ -37,12 +43,14 @@ const PackagesRoute = PackagesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/actions': typeof ActionsRoute
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/actions': typeof ActionsRoute
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
@@ -50,20 +58,28 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/actions': typeof ActionsRoute
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dependencies' | '/maintenance' | '/packages'
+  fullPaths: '/' | '/actions' | '/dependencies' | '/maintenance' | '/packages'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dependencies' | '/maintenance' | '/packages'
-  id: '__root__' | '/' | '/dependencies' | '/maintenance' | '/packages'
+  to: '/' | '/actions' | '/dependencies' | '/maintenance' | '/packages'
+  id:
+    | '__root__'
+    | '/'
+    | '/actions'
+    | '/dependencies'
+    | '/maintenance'
+    | '/packages'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ActionsRoute: typeof ActionsRoute
   DependenciesRoute: typeof DependenciesRoute
   MaintenanceRoute: typeof MaintenanceRoute
   PackagesRoute: typeof PackagesRoute
@@ -76,6 +92,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/actions': {
+      id: '/actions'
+      path: '/actions'
+      fullPath: '/actions'
+      preLoaderRoute: typeof ActionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dependencies': {
@@ -104,6 +127,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ActionsRoute: ActionsRoute,
   DependenciesRoute: DependenciesRoute,
   MaintenanceRoute: MaintenanceRoute,
   PackagesRoute: PackagesRoute,

@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CircleCheck,
   GitPullRequest,
+  ListTodo,
   Package,
   ShieldCheck,
 } from "lucide-react";
@@ -10,8 +11,8 @@ import { lazy, Suspense, useSyncExternalStore } from "react";
 import { type Search, useFilters } from "../src/search";
 import { Button } from "./button";
 import { Card, CardContent } from "./card";
-import { Events, Link, Panel, Select, useDetail } from "./common";
-import { fmt, gh, pct, useFleet } from "./model";
+import { Events, Panel, Select, useDetail } from "./common";
+import { fmt, pct, useFleet } from "./model";
 import { Packages } from "./packages";
 
 const DistributionChart = lazy(() => import("./distribution-chart"));
@@ -109,7 +110,7 @@ function Distribution() {
 }
 export function Overview() {
   const open = useDetail();
-  const { A, closed, opened, avg, green, passed, prs, bots, issues } = useFleet();
+  const { A, closed, opened, avg, green, passed, prs, bots, issues, queue } = useFleet();
   const navigate = useNavigate();
   const metrics = [
     [
@@ -196,7 +197,21 @@ export function Overview() {
           );
         })}
       </div>
-      {issues > 0 && <Link href={`${gh}/.github/issues/30`}>View audit findings</Link>}
+      <RouteLink
+        to="/actions/"
+        className="flex items-center gap-3 p-4 sm:px-5 rounded-xl border bg-card hover:border-primary/50"
+      >
+        <span className="brand rounded-lg p-2">
+          <ListTodo className="size-5" />
+        </span>
+        <span className="flex-1">
+          <strong>Action Center · {queue.length}</strong>
+          <span className="block text-muted-foreground text-sm">
+            {queue.length ? `${queue[0].scope} · ${queue[0].reason}` : "No open actions"}
+          </span>
+        </span>
+        <ArrowRight className="size-4" />
+      </RouteLink>
       {opened.length > 0 && (
         <Panel title="Ongoing maintenance">
           <Events items={opened} />

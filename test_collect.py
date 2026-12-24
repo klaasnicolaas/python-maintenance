@@ -42,3 +42,47 @@ class CollectorTests(unittest.TestCase):
         result = collect.activity(pages, ["python-a"])
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["links"], [("python-a", 42)])
+
+    def test_pull_evidence(self):
+        pull = dict(
+            number=7,
+            headRefOid="abc",
+            reviewThreads=dict(
+                nodes=[dict(isResolved=False)], pageInfo=dict(hasNextPage=False)
+            ),
+            commits=dict(nodes=[]),
+            isDraft=False,
+            mergeStateStatus="BLOCKED",
+            reviewDecision="CHANGES_REQUESTED",
+        )
+        run = dict(
+            head_sha="abc",
+            event="pull_request",
+            pull_requests=[],
+            name="Testing",
+            id=4,
+            conclusion="failure",
+        )
+        import json
+
+        runs = [
+            run,
+            dict(run, head_sha="old"),
+            dict(run, event="push"),
+            dict(run, pull_requests=[dict(number=9)]),
+            dict(run, id=5, conclusion="action_required"),
+        ]
+        with patch(
+            "collect.gh",
+            return_value=json.dumps(dict(total_count=101, workflow_runs=runs)),
+        ):
+            result = collect.signals("python-a", pull)
+        self.assertEqual(result["failed"], [dict(name="Testing", id=4)])
+        self.assertEqual(result["required"], [dict(name="Testing", id=5)])
+        self.assertEqual(result["unresolved"], 1)
+        self.assertTrue(result["incomplete"])
+        with patch("collect.gh", side_effect=RuntimeError):
+            result = collect.signals("python-a", pull)
+        self.assertTrue(result["incomplete"])
+        self.assertIsNone(result["checks"])
+        self.assertFalse(result["failed"])
