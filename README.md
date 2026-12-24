@@ -20,6 +20,8 @@ Use Node.js 24, Python 3.14 or newer and an authenticated GitHub CLI with read a
 ```sh
 python3 -m unittest
 python3 collect.py
+git clone --depth 1 --branch metrics https://github.com/klaasnicolaas/python-maintenance.git archive
+python3 history.py
 npm ci --ignore-scripts
 npm run build
 npm run preview
@@ -61,6 +63,14 @@ npm test
 npm run lighthouse
 ```
 
-Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all five views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
+Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all six views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
 
 CI retains quality reports for seven days. Scheduled refreshes run browser checks and skip Lighthouse. On main, a failed build or deployment opens a single tracking issue. The next successful deployment closes it. A missed scheduler invocation cannot trigger this alert. Check the [scheduled runs](https://github.com/klaasnicolaas/python-maintenance/actions/workflows/pages.yaml?query=event%3Aschedule) if the timestamp stops advancing.
+
+## Daily trends
+
+[Trends](https://klaasnicolaas.github.io/python-maintenance/trends/) shows the latest observation per UTC day. Select a package, choose 7, 30, 90 or 365 days and adjust the end date. Select a metric to switch the chart and mobile table. Share the resulting URL to preserve the selection.
+
+Each public repository has one JSON file keyed by its stable GitHub node ID. Refreshes replace the current day. Days without a snapshot and missing measurements remain gaps. A zero is an observed value. CI reflects the latest default branch commit at collection time, so intraday failures can disappear after recovery. Requirement comparisons use successive recorded snapshots and include development and optional groups, including version changes with the same total count.
+
+Pages and the tip of the `metrics` branch retain up to 365 calendar days for the current inventory. Older public records remain in Git commit history. The archive job runs only on main after validation, commits changed files only, and refuses to replace a newer archive. PRs only read the archive. A new installation needs an empty orphan `metrics` branch before its first build.

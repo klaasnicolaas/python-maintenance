@@ -52,7 +52,7 @@ def inventory():
 
 def repositories(names):
     fields = """
-      nameWithOwner visibility isArchived stargazerCount
+      id nameWithOwner visibility isArchived stargazerCount
       latestRelease{tagName publishedAt}
       issues(states:OPEN){totalCount}
       pullRequests(states:OPEN,first:100){pageInfo{hasNextPage} nodes{
@@ -217,6 +217,7 @@ def package(entry):
         )
     return dict(
         n=name[7:],
+        repositoryId=row["id"],
         name=project["name"],
         desc=project.get("description", ""),
         stars=row["stargazerCount"],

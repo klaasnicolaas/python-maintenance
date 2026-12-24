@@ -5,7 +5,14 @@ import { PNG } from "pngjs";
 const dir = process.argv[2];
 if (!dir) throw Error("Provide a directory containing old and new captures");
 for (const width of [390, 1300]) {
-  for (const page of ["overview", "actions", "packages", "maintenance", "dependencies"]) {
+  for (const page of [
+    "overview",
+    "actions",
+    "trends",
+    "packages",
+    "maintenance",
+    "dependencies",
+  ]) {
     const [before, after] = ["old", "new"].map((prefix) =>
       PNG.sync.read(readFileSync(`${dir}/${prefix}${page}${width}.png`)),
     );

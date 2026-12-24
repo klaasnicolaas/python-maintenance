@@ -14,6 +14,7 @@ import { Route as ActionsRouteImport } from './routes/actions'
 import { Route as DependenciesRouteImport } from './routes/dependencies'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as PackagesRouteImport } from './routes/packages'
+import { Route as TrendsRouteImport } from './routes/trends'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const PackagesRoute = PackagesRouteImport.update({
   path: '/packages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrendsRoute = TrendsRouteImport.update({
+  id: '/trends',
+  path: '/trends',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
+  '/trends': typeof TrendsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
+  '/trends': typeof TrendsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,12 +70,25 @@ export interface FileRoutesById {
   '/dependencies': typeof DependenciesRoute
   '/maintenance': typeof MaintenanceRoute
   '/packages': typeof PackagesRoute
+  '/trends': typeof TrendsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/actions' | '/dependencies' | '/maintenance' | '/packages'
+  fullPaths:
+    | '/'
+    | '/actions'
+    | '/dependencies'
+    | '/maintenance'
+    | '/packages'
+    | '/trends'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/actions' | '/dependencies' | '/maintenance' | '/packages'
+  to:
+    | '/'
+    | '/actions'
+    | '/dependencies'
+    | '/maintenance'
+    | '/packages'
+    | '/trends'
   id:
     | '__root__'
     | '/'
@@ -75,6 +96,7 @@ export interface FileRouteTypes {
     | '/dependencies'
     | '/maintenance'
     | '/packages'
+    | '/trends'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -83,6 +105,7 @@ export interface RootRouteChildren {
   DependenciesRoute: typeof DependenciesRoute
   MaintenanceRoute: typeof MaintenanceRoute
   PackagesRoute: typeof PackagesRoute
+  TrendsRoute: typeof TrendsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -122,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PackagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trends': {
+      id: '/trends'
+      path: '/trends'
+      fullPath: '/trends'
+      preLoaderRoute: typeof TrendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -131,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   DependenciesRoute: DependenciesRoute,
   MaintenanceRoute: MaintenanceRoute,
   PackagesRoute: PackagesRoute,
+  TrendsRoute: TrendsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

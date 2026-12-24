@@ -26,6 +26,7 @@ const pulls = z
   })
   .array();
 const pack = z.object({
+  repositoryId: z.string().regex(/^[a-zA-Z0-9_=-]+$/),
   n: str,
   name: str,
   desc: str,

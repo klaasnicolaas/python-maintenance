@@ -5,6 +5,17 @@ const text = z.coerce.string().max(256).optional().catch(undefined);
 export const params = z.object({
   q: text,
   sort: text,
+  project: text,
+  until: z.iso.date().optional().catch(undefined),
+  days: z.coerce
+    .string()
+    .pipe(z.enum(["7", "30", "90", "365"]))
+    .optional()
+    .catch(undefined),
+  trend: z
+    .enum(["coverage", "tests", "ci", "stars", "dependencies"])
+    .optional()
+    .catch(undefined),
   category: z.enum(["all", "pr", "ci", "coverage", "audit"]).optional().catch(undefined),
   priority: z.enum(["all", "fix", "review", "watch"]).optional().catch(undefined),
   desc: z.boolean().optional().catch(undefined),
