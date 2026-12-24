@@ -13,9 +13,10 @@ test("navigation, sorting, filters and nested details", async ({
   );
   const mobile = testInfo.project.name === "390";
   if (mobile) await page.getByLabel("Open navigation").click();
+  else await page.getByRole("button", { name: "Fleet", exact: true }).click();
   await page
     .getByRole("navigation", { name: "Main navigation" })
-    .getByText("Packages", { exact: true })
+    .getByRole("link", { name: /^Packages/ })
     .click();
   await expect(page.locator("h1")).toHaveText("Packages");
   if (mobile) await page.getByLabel("Reverse order").click();
@@ -75,12 +76,7 @@ for (const title of [
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBe(true);
     if (title === "Overview") {
-      // Desktop navigation text has different font metrics on macOS and Linux.
-      const snapshot =
-        process.platform === "darwin" && info.project.name === "1300"
-          ? "header-darwin.png"
-          : "header.png";
-      await expect(page.locator("header")).toHaveScreenshot(snapshot, {
+      await expect(page.locator("header")).toHaveScreenshot("header.png", {
         maxDiffPixelRatio: 0.025,
       });
     }
@@ -110,4 +106,38 @@ test("an invalid snapshot offers a working retry", async ({ page }) => {
   await page.unroute("**/data.json");
   await page.getByText("Retry").click();
   await expect(page.locator("h1")).toHaveText("Overview");
+});
+
+test("grouped navigation at the desktop breakpoint", async ({ page }, info) => {
+  const desktop = info.project.name === "1300";
+  await page.setViewportSize({ width: desktop ? 1024 : 1023, height: 720 });
+  await page.goto("releases/");
+  await expect(page.locator("h1")).toHaveText("Releases");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  if (desktop) {
+    const planning = nav.getByRole("button", { name: "Planning" });
+    await expect(planning).toHaveAttribute("data-current", "true");
+    await planning.press("Enter");
+    await planning.press("ArrowDown");
+    await expect(nav.getByRole("link", { name: /Releases/ })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(planning).toBeFocused();
+    await expect(planning).toHaveAttribute("aria-expanded", "false");
+    await planning.press("Enter");
+  } else {
+    await page.getByLabel("Open navigation").click();
+    await expect(nav.getByRole("link")).toHaveCount(7);
+  }
+  await expect(nav.getByRole("link", { name: /Releases/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const maintenance = nav.getByRole("link", { name: /Maintenance/ });
+  await expect(maintenance).toBeInViewport({ ratio: 1 });
+  await maintenance.click();
+  await expect(page.locator("h1")).toHaveText("Maintenance");
+  await expect(maintenance).toBeHidden();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 });
