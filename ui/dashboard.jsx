@@ -7,7 +7,6 @@ import {
   Package,
   ListChecks,
   Workflow,
-  ArrowUpRight,
   Moon,
   Sun,
   Clock3,
@@ -61,27 +60,6 @@ function Brand() {
       </svg>{" "}
       PyFleet
     </>
-  );
-}
-
-function ProfileLink() {
-  return (
-    <a
-      href={gh}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="klaasnicolaas on GitHub"
-      className="flex items-center gap-2 p-1.5 font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring max-md:rounded-lg max-md:gap-3 max-md:px-3 md:rounded-full md:text-[13px] lg:pr-3"
-    >
-      <span className="rounded-full bg-accent text-primary grid place-items-center size-8 text-xs font-semibold">
-        KN
-      </span>
-      <span className="md:max-lg:hidden">klaasnicolaas</span>
-      <ArrowUpRight
-        className="md:max-lg:hidden max-md:ml-auto text-muted-foreground"
-        size={14}
-      />
-    </a>
   );
 }
 
@@ -159,7 +137,6 @@ function MobileNavigation({ view }) {
           <Link href={gh + "/python-maintenance"} variant="ghost">
             Source code
           </Link>
-          <ProfileLink />
         </SheetFooter>
       </SheetContent>
     </Sheet>
@@ -271,9 +248,6 @@ function App() {
             >
               {dark ? <Sun /> : <Moon />}
             </Button>
-            <div className="hidden md:block">
-              <ProfileLink />
-            </div>
             <MobileNavigation view={view} />
           </div>
         </div>
