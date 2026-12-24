@@ -30,6 +30,11 @@ function PackageDetails({ p }: { p: Pack }) {
             View trends
           </RouteLink>
         </Button>
+        <Button asChild variant="outline">
+          <RouteLink to="/releases/" search={{ q: p.n, project: p.n }}>
+            Review release
+          </RouteLink>
+        </Button>
         {p.release && (
           <Link href={`${repo(p)}/releases/tag/${encodeURIComponent(p.release)}`}>
             {p.release} · {dt(p.date)}

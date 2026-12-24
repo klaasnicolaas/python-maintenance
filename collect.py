@@ -53,10 +53,10 @@ def inventory():
 def repositories(names):
     fields = """
       id nameWithOwner visibility isArchived stargazerCount
-      latestRelease{tagName publishedAt}
+      latestRelease{tagName publishedAt tagCommit{oid}}
       issues(states:OPEN){totalCount}
       pullRequests(states:OPEN,first:100){pageInfo{hasNextPage} nodes{
-        number title author{login} isDraft headRefOid mergeStateStatus reviewDecision
+        number title author{login} headRefName labels(first:50){nodes{name}} isDraft headRefOid mergeStateStatus reviewDecision
         reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}
         commits(last:1){nodes{commit{statusCheckRollup{state}}}}
       }}
@@ -179,11 +179,86 @@ def signals(repo, pull):
     return result
 
 
+def release_pr(pull):
+    labels = {item["name"].lower() for item in pull["labels"]["nodes"]}
+    return bool(
+        labels & {"release", "release pr", "release-pr", "autorelease: pending"}
+        or re.match(
+            r"^(?:chore(?:\([^)]+\))?:\s*)?(?:release(?:\s|:|$)|prepare (?:a )?release\b)",
+            pull["title"],
+            re.I,
+        )
+        or re.match(
+            r"^(?:release[/-]v?\d|release-please--|changeset-release/)",
+            pull["headRefName"] or "",
+            re.I,
+        )
+    )
+
+
+def compare_release(name, release, head):
+    """Use immutable commits, independent of the history preview and release dates."""
+    base = (release.get("tagCommit") or {}).get("oid")
+    result = dict(
+        base=base,
+        head=head,
+        state="unknown",
+        ahead=None,
+        commits=[],
+        sourceFiles=None,
+        partial=False,
+    )
+    if not release:
+        return {**result, "state": "new"}
+    if not base:
+        return result
+    if base == head:
+        return {**result, "state": "identical", "ahead": 0}
+    try:
+        diff = json.loads(
+            gh("api", f"repos/{OWNER}/{name}/compare/{base}...{head}?per_page=100")
+        )
+    except RuntimeError:
+        print(f"Release comparison unavailable for {name}")
+        return result
+    result.update(state=diff["status"], ahead=diff["ahead_by"])
+    files = diff.get("files")
+    if files is not None:
+        result["partial"] = len(files) >= 300
+        result["sourceFiles"] = sum(
+            f["filename"].startswith("src/")
+            or f.get("previous_filename", "").startswith("src/")
+            for f in files
+        )
+    if diff["ahead_by"] and len(diff["commits"]) == diff["ahead_by"]:
+        result["commits"] = [
+            [c["sha"], c["commit"]["message"].split("\n", 1)[0][:105]]
+            for c in reversed(diff["commits"][-3:])
+        ]
+    return result
+
+
+def drafter(name, head):
+    contexts = (
+        (head.get("statusCheckRollup") or {}).get("contexts", {}).get("nodes", [])
+    )
+    for run in contexts:
+        if "draft release" in run.get("name", "").lower():
+            match = re.fullmatch(
+                rf"https://github.com/{OWNER}/{name}/actions/runs/(\d+)/job/\d+",
+                run.get("detailsUrl") or "",
+            )
+            if match:
+                return dict(id=int(match[1]), status=run["conclusion"] or "PENDING")
+    return None
+
+
 def pull_requests(name, row):
     return [
         dict(
             num=p["number"],
             signals=signals(name, p),
+            releasePR=release_pr(p),
             title=p["title"],
             bot=(p["author"] or {}).get("login", "").removesuffix("[bot]")
             in ("renovate", "dependabot", "github-actions"),
@@ -222,6 +297,8 @@ def package(entry):
         desc=project.get("description", ""),
         stars=row["stargazerCount"],
         issues=row["issues"]["totalCount"],
+        comparison=compare_release(name, release, head["oid"]),
+        drafter=drafter(name, head),
         release=release.get("tagName", ""),
         date=(release.get("publishedAt") or "")[:10],
         prs=pull_requests(name, row),

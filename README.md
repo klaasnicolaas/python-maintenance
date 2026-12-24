@@ -63,9 +63,17 @@ npm test
 npm run lighthouse
 ```
 
-Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all six views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
+Use `npm run format` for Biome fixes. Playwright checks mobile and desktop navigation, header snapshots, shared links, error recovery and axe accessibility rules for both themes. Inspect the screenshots before updating the baselines. To compare all seven views across builds, run `node scripts/compare.ts DIRECTORY` on same-data PNG captures named like `oldoverview390.png` and `newoverview390.png` at widths 390 and 1300 with a height of 950.
 
 CI retains quality reports for seven days. Scheduled refreshes run browser checks and skip Lighthouse. On main, a failed build or deployment opens a single tracking issue. The next successful deployment closes it. A missed scheduler invocation cannot trigger this alert. Check the [scheduled runs](https://github.com/klaasnicolaas/python-maintenance/actions/workflows/pages.yaml?query=event%3Aschedule) if the timestamp stops advancing.
+
+## Release planning
+
+[Releases](https://klaasnicolaas.github.io/python-maintenance/releases/) compares the commit behind each latest published GitHub release with a fixed default branch head. Open a row to compare commits on GitHub. Counts include maintenance commits. The source filter highlights changes to `src/`, including renamed files. Check build metadata and dependencies separately. A capped file list is marked incomplete. New packages, missing comparisons, divergent histories and matching tags remain distinct.
+
+The summary counts packages. A package can appear in more than one group. Release PRs are identified by common release titles, branch names and labels, so custom conventions may need manual review. Draft PRs and ordinary release PRs have separate filters. A Release Drafter run only shows workflow status.
+
+Unpublished GitHub releases stay private. To view draft counts, run `python3 drafts.py > ~/pyfleet-drafts.json` locally with an authorised GitHub CLI account and load that file in the Releases page. Keep it outside the checkout. The report contains a timestamp and counts only. Insufficient access and truncated results are unknown. The browser reads the file in memory and discards it when you leave the page. CI never generates this report. PyFleet has no publishing action.
 
 ## Daily trends
 
