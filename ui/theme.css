@@ -1,0 +1,86 @@
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@source "./";
+@custom-variant dark (&:where(.dark, .dark *));
+:root {
+  --background: #fff;
+  --foreground: #18181b;
+  --muted: #f4f4f5;
+  --sub: #64646e;
+  --border: #e4e4e7;
+  --primary: #18181b;
+  --purple: #7351e9;
+}
+.dark {
+  color-scheme: dark;
+  --background: #101012;
+  --foreground: #fafafa;
+  --muted: #242427;
+  --sub: #aaaab4;
+  --border: #313136;
+  --primary: #fafafa;
+  --purple: #a18af9;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--background);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--background);
+  --color-popover-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--sub);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--background);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--purple);
+  --color-destructive: #dc2626;
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased text-sm tabular-nums;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+  h1 {
+    @apply text-2xl sm:text-3xl font-semibold tracking-tight;
+  }
+  h2 {
+    @apply text-base font-semibold tracking-tight;
+  }
+}
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: 84px;
+  }
+  [data-slot="button"],
+  [data-slot="input"],
+  [data-slot="native-select"] {
+    min-height: 44px;
+  }
+  [data-slot="input"],
+  [data-slot="native-select"] {
+    font-size: 16px;
+  }
+  [data-slot="native-select-wrapper"] {
+    max-width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

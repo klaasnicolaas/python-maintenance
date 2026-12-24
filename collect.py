@@ -278,8 +278,7 @@ def build():
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir()
-    for asset in ("index.html", "style.css", "app.js", "icons.js"):
-        shutil.copyfile(Path("web") / asset, SITE / asset)
+    shutil.copyfile("web/index.html", SITE / "index.html")
     (SITE / "data.js").write_text(
         "const data="
         + json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
