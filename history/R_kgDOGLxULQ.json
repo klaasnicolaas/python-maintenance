@@ -1,0 +1,34 @@
+{
+ "2026-12-24": {
+  "coverage": 100,
+  "tests": 252,
+  "ci": "SUCCESS",
+  "stars": 8,
+  "dependencies": [
+   "dev: aresponses==3.1.0",
+   "dev: codespell==2.4.3",
+   "dev: covdefaults==2.3.0",
+   "dev: coverage[toml]==7.18.0",
+   "dev: ifaddr",
+   "dev: pre-commit-hooks==6.0.0",
+   "dev: prek==0.6.2",
+   "dev: pytest-asyncio==1.5.0",
+   "dev: pytest-cov==7.1.0",
+   "dev: pytest==9.2.0",
+   "dev: rich",
+   "dev: ruff==0.17.8",
+   "dev: syrupy==7.0.4",
+   "dev: ty==1.5.0",
+   "dev: typer",
+   "dev: yamllint==1.38.0",
+   "dev: zeroconf",
+   "dev: zizmor==1.33.1",
+   "extra/cli: ifaddr>=0.2",
+   "extra/cli: rich>=13",
+   "extra/cli: typer>=0.29.4",
+   "extra/cli: zeroconf>=0.154.1",
+   "runtime: aiohttp>=3.10.5",
+   "runtime: yarl>=1.9.3"
+  ]
+ }
+}
