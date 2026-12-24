@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-router";
 import {
   ArrowUp,
+  Boxes,
+  CalendarDays,
   ChartLine,
   ClipboardCheck,
   Clock3,
@@ -34,9 +36,11 @@ import { Details } from "./details";
 import { gh, nav, useFleet } from "./model";
 import {
   NavigationMenu,
+  NavigationMenuContent,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
+  NavigationMenuTrigger,
 } from "./navigation-menu";
 import {
   Sheet,
@@ -69,6 +73,97 @@ const icons = {
   maintenance: ListChecks,
   dependencies: Workflow,
 };
+const shortcuts = ["overview", "actions"] as const;
+const groups = [
+  { title: "Fleet", icon: Boxes, items: ["packages", "dependencies", "trends"] },
+  { title: "Planning", icon: CalendarDays, items: ["releases", "maintenance"] },
+] as const;
+const hints = {
+  packages: "Compare versions, coverage and CI",
+  dependencies: "Check requirements against the template",
+  trends: "Explore daily measurements",
+  releases: "Review changes since the last release",
+  maintenance: "Track open and completed epics",
+};
+
+function DesktopNavigation({ view }: { view: View }) {
+  const itemClass =
+    "h-9 flex-row items-center gap-2 rounded-lg px-3 font-medium text-muted-foreground whitespace-nowrap";
+  return (
+    <NavigationMenu
+      aria-label="Main navigation"
+      viewport={false}
+      className="hidden lg:flex z-40"
+    >
+      <NavigationMenuList>
+        {shortcuts.map((id) => {
+          const Icon = icons[id];
+          return (
+            <NavigationMenuItem key={id}>
+              <NavigationMenuLink
+                asChild
+                active={view === id}
+                className={`${itemClass} aria-[current=page]:bg-accent aria-[current=page]:text-primary`}
+              >
+                <RouteLink
+                  to={paths[id]}
+                  activeOptions={{ exact: true, includeSearch: false }}
+                >
+                  <Icon aria-hidden className="size-4 text-current" />
+                  {nav[id][0]}
+                </RouteLink>
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+          );
+        })}
+        {groups.map(({ title, icon: Icon, items }) => (
+          <NavigationMenuItem key={title}>
+            <NavigationMenuTrigger
+              data-current={items.some((id) => id === view)}
+              className={`${itemClass} bg-transparent data-[current=true]:bg-accent data-[current=true]:text-primary [&>svg:last-child]:ml-0`}
+            >
+              <Icon aria-hidden className="size-4" />
+              {title}
+            </NavigationMenuTrigger>
+            <NavigationMenuContent>
+              <ul className="grid gap-1 w-72">
+                {items.map((id) => {
+                  const ItemIcon = icons[id];
+                  return (
+                    <li key={id}>
+                      <NavigationMenuLink
+                        asChild
+                        active={view === id}
+                        className="flex-row items-start rounded-md gap-3 p-3 aria-[current=page]:bg-accent aria-[current=page]:text-primary"
+                      >
+                        <RouteLink
+                          to={paths[id]}
+                          activeOptions={{ exact: true, includeSearch: false }}
+                        >
+                          <ItemIcon
+                            aria-hidden
+                            className="size-4 shrink-0 mt-0.5 text-current"
+                          />
+                          <span className="grid gap-1 font-medium">
+                            {nav[id][0]}
+                            <span className="text-xs font-normal text-muted-foreground">
+                              {hints[id]}
+                            </span>
+                          </span>
+                        </RouteLink>
+                      </NavigationMenuLink>
+                    </li>
+                  );
+                })}
+              </ul>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+        ))}
+      </NavigationMenuList>
+    </NavigationMenu>
+  );
+}
+
 function Brand() {
   return (
     <>
@@ -209,27 +304,36 @@ function MobileNavigation({ view }: { view: View }) {
           </SheetClose>
         </SheetHeader>
         <nav aria-label="Main navigation" className="grid gap-1 px-3">
-          {views.map((id) => {
-            const [label] = nav[id];
-            const Icon = icons[id];
-            return (
-              <SheetClose asChild key={id}>
-                <Button
-                  asChild
-                  variant="ghost"
-                  className="h-12 justify-start rounded-lg gap-3 text-[15px] aria-[current=page]:bg-accent aria-[current=page]:text-primary aria-[current=page]:font-semibold"
-                >
-                  <RouteLink
-                    to={paths[id]}
-                    aria-current={id === view ? "page" : undefined}
-                  >
-                    <Icon aria-hidden className="size-5" />
-                    {label}
-                  </RouteLink>
-                </Button>
-              </SheetClose>
-            );
-          })}
+          {[{ title: "", items: shortcuts }, ...groups].map(({ title, items }) => (
+            <div key={title} className="grid gap-1">
+              {title && (
+                <div className="mt-2 border-t px-3 pt-4 pb-1 text-xs font-semibold text-muted-foreground">
+                  {title}
+                </div>
+              )}
+              {items.map((id) => {
+                const [label] = nav[id];
+                const Icon = icons[id];
+                return (
+                  <SheetClose asChild key={id}>
+                    <Button
+                      asChild
+                      variant="ghost"
+                      className="h-12 justify-start rounded-lg gap-3 text-[15px] aria-[current=page]:bg-accent aria-[current=page]:text-primary aria-[current=page]:font-semibold"
+                    >
+                      <RouteLink
+                        to={paths[id]}
+                        aria-current={id === view ? "page" : undefined}
+                      >
+                        <Icon aria-hidden className="size-5" />
+                        {label}
+                      </RouteLink>
+                    </Button>
+                  </SheetClose>
+                );
+              })}
+            </div>
+          ))}
         </nav>
         <SheetFooter className="border-t px-3 py-3">
           <Link href={`${gh}/python-maintenance`} variant="ghost">
@@ -367,39 +471,7 @@ export function App() {
             <Brand />{" "}
           </RouteLink>
           <span aria-hidden className="hidden lg:block h-6 w-px bg-border" />
-          <NavigationMenu
-            aria-label="Main navigation"
-            viewport={false}
-            className="hidden lg:flex"
-          >
-            <NavigationMenuList>
-              {views.map((id) => {
-                const [label] = nav[id];
-                const Icon = icons[id];
-                return (
-                  <NavigationMenuItem key={id}>
-                    <NavigationMenuLink
-                      asChild
-                      active={view === id}
-                      className="items-center justify-center rounded-lg font-medium text-muted-foreground aria-[current=page]:bg-accent aria-[current=page]:text-primary md:flex-row md:gap-2 md:h-9 lg:px-2 xl:px-3"
-                    >
-                      <RouteLink
-                        to={paths[id]}
-                        activeOptions={{ exact: true, includeSearch: false }}
-                      >
-                        {" "}
-                        <Icon
-                          aria-hidden
-                          className="size-5 text-current md:size-4 md:max-xl:hidden"
-                        />
-                        {label}
-                      </RouteLink>
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
-                );
-              })}
-            </NavigationMenuList>
-          </NavigationMenu>
+          <DesktopNavigation view={view} />
           <div className="ml-auto flex items-center gap-1">
             <Button
               variant="ghost"
