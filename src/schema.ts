@@ -22,6 +22,7 @@ const pulls = z
         incomplete: z.boolean(),
         failed: run.array(),
         required: run.array(),
+        expired: run.array().optional(),
       })
       .optional(),
   })

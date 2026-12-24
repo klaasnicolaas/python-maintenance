@@ -41,6 +41,8 @@ The package and dependency views use the shadcn data table pattern with TanStack
 
 PyFleet groups evidence by PR and links directly to the affected runs. It checks the latest PR commit, review decision, unresolved conversations and merge status. The collector reads up to 100 workflow runs and 100 review threads per PR and flags incomplete results. Workflow failures can still appear when the combined commit status is green. Confirm current merge requirements on GitHub before acting.
 
+GitHub [marks expired fork approvals as failed](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks). PyFleet flags a likely expired approval when a fork pull request run failed on its first attempt after at least 30 days and GitHub reports zero jobs. If the job lookup fails, the workflow stays listed as failed with incomplete evidence. Current approval requests and other failures remain separate.
+
 The queue also includes default branch checks, weekly audit findings and package coverage below the configured target. A missing measurement after successful CI is a review item. Failed or pending CI does not generate an extra missing coverage alert. The queue is read-only and reflects the last successful refresh.
 
 ## PyPI

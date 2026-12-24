@@ -80,3 +80,41 @@ test("distinguish missing measurements, failed CI, low coverage and incomplete P
   p.cov = 0;
   expect(queue().map((x) => x.category)).toEqual(["ci", "coverage", "pr"]);
 });
+
+test("expired approvals preserve workflow links and separate real failures", async ({
+  page,
+  request,
+}) => {
+  const d = snapshot.parse(await (await request.get("data.json")).json());
+  const p = d.packs[0];
+  d.packs = [p];
+  const signals = {
+    draft: false,
+    merge: "BLOCKED",
+    review: null,
+    unresolved: 0,
+    moreThreads: false,
+    checks: "SUCCESS",
+    incomplete: false,
+    failed: [] as { id: number; name: string }[],
+    required: [],
+    expired: [{ id: 44, name: "Testing" }],
+  };
+  p.prs = [{ num: 42, title: "Update", bot: false, signals }];
+  await page.route("**/data.json", (r) => r.fulfill({ json: d }));
+  await page.goto("actions/?category=pr");
+  const item = page.getByRole("article");
+  await expect(item).toContainText("1 likely expired approval (0 jobs)");
+  await expect(item).not.toContainText(/failed workflow|Checks failed/);
+  await item.getByRole("button", { name: /Next step/ }).click();
+  await expect(item).toContainText("Update the PR branch");
+  await expect(
+    item.getByRole("link", { name: /Likely expired approval Testing/ }),
+  ).toHaveAttribute("href", /actions\/runs\/44$/);
+  signals.failed.push({ id: 45, name: "Linting" });
+  const row = buildQueue(d, "https://github.com/klaasnicolaas").find(
+    (r) => r.category === "pr",
+  );
+  expect(row?.reason).toContain("1 failed workflow");
+  expect(row?.reason).toContain("1 likely expired approval");
+});
