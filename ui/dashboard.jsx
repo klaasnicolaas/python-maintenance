@@ -64,6 +64,27 @@ function Brand() {
   );
 }
 
+function ProfileLink() {
+  return (
+    <a
+      href={gh}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="klaasnicolaas on GitHub"
+      className="flex items-center gap-2 p-1.5 font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring max-md:rounded-lg max-md:gap-3 max-md:px-3 md:rounded-full md:text-[13px] lg:pr-3"
+    >
+      <span className="rounded-full bg-accent text-primary grid place-items-center size-8 text-xs font-semibold">
+        KN
+      </span>
+      <span className="md:max-lg:hidden">klaasnicolaas</span>
+      <ArrowUpRight
+        className="md:max-lg:hidden max-md:ml-auto text-muted-foreground"
+        size={14}
+      />
+    </a>
+  );
+}
+
 function MobileNavigation({ view }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -84,13 +105,13 @@ function MobileNavigation({ view }) {
           variant="ghost"
           size="icon"
           aria-label="Open navigation"
-          className="md:hidden size-11 -ml-2"
+          className="md:hidden size-11 -mr-2"
         >
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
       <SheetContent
-        side="left"
+        side="right"
         showCloseButton={false}
         className="w-[min(85vw,320px)] overflow-y-auto gap-3 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       >
@@ -138,6 +159,7 @@ function MobileNavigation({ view }) {
           <Link href={gh + "/python-maintenance"} variant="ghost">
             Source code
           </Link>
+          <ProfileLink />
         </SheetFooter>
       </SheetContent>
     </Sheet>
@@ -206,7 +228,6 @@ function App() {
     <DetailContext.Provider value={open}>
       <header className="border-b bg-card max-md:sticky max-md:top-0 max-md:z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-7 flex items-center h-16 gap-1 md:gap-3 lg:gap-6">
-          <MobileNavigation view={view} />
           <a
             href="#overview"
             className="flex items-center gap-2 font-bold text-[21px] tracking-[-0.8px]"
@@ -250,22 +271,10 @@ function App() {
             >
               {dark ? <Sun /> : <Moon />}
             </Button>
-            <a
-              href={gh}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="klaasnicolaas on GitHub"
-              className="flex items-center gap-2 rounded-full p-1.5 lg:pr-3 text-[13px] font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="rounded-full bg-accent text-primary grid place-items-center size-8 text-xs font-semibold">
-                KN
-              </span>
-              <span className="hidden lg:inline">klaasnicolaas</span>
-              <ArrowUpRight
-                className="hidden lg:block text-muted-foreground"
-                size={14}
-              />
-            </a>
+            <div className="hidden md:block">
+              <ProfileLink />
+            </div>
+            <MobileNavigation view={view} />
           </div>
         </div>
       </header>
