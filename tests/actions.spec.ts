@@ -7,6 +7,7 @@ test("group PR blockers and keep the action URL shareable", async ({ page, reque
   const p = d.packs[0];
   d.packs = [p];
   p.consumers = undefined;
+  p.regressions = [];
   p.publication = undefined;
   p.triage = undefined;
   d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
@@ -68,6 +69,7 @@ test("distinguish missing measurements, failed CI, low coverage and incomplete P
   const p = d.packs[0];
   d.packs = [p];
   p.consumers = undefined;
+  p.regressions = [];
   p.publication = undefined;
   p.triage = undefined;
   d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
@@ -83,6 +85,11 @@ test("distinguish missing measurements, failed CI, low coverage and incomplete P
   ]);
   p.history[0][2] = "FAILURE";
   expect(queue().map((x) => x.category)).toEqual(["ci", "pr"]);
+  p.regressions = [
+    { metric: "ci", days: 2, kind: "failed", baseline: null, current: null },
+  ];
+  expect(queue().filter((item) => item.trend)).toHaveLength(1);
+  expect(queue()[0].reason).toContain("2 days");
   p.cov = 0;
   expect(queue().map((x) => x.category)).toEqual(["ci", "coverage", "pr"]);
 });
@@ -95,6 +102,7 @@ test("expired approvals preserve workflow links and separate real failures", asy
   const p = d.packs[0];
   d.packs = [p];
   p.consumers = undefined;
+  p.regressions = [];
   p.publication = undefined;
   p.triage = undefined;
   const signals = {
@@ -136,6 +144,7 @@ test("filter public issues and preserve links across refresh", async ({
   const p = d.packs[0];
   d.packs = [p];
   p.consumers = undefined;
+  p.regressions = [];
   p.publication = undefined;
   p.triage = {
     items: [

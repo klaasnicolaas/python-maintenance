@@ -15,6 +15,8 @@ import {
   historySchema,
   type Metric,
   metrics,
+  regressions,
+  regressionText,
   series,
   shift,
   statuses,
@@ -143,8 +145,38 @@ function HistoryView({
       </Panel>
     );
   const delta = changes(rows, start, end);
+  const signals = regressions(rows, end);
+  const runtimeChanges = delta.filter((change) =>
+    [...change.added, ...change.removed].some((item) =>
+      /^(runtime|Python|extra\/[^:]+):/.test(item),
+    ),
+  );
   return (
     <>
+      {(signals.length > 0 ||
+        (metric !== "dependencies" && runtimeChanges.length > 0)) && (
+        <div className="flex flex-wrap gap-2">
+          {signals.map((signal) => (
+            <Button
+              variant="outline"
+              key={signal.metric}
+              className="warning whitespace-normal h-auto"
+              onClick={() => update({ trend: signal.metric })}
+            >
+              {regressionText(signal)}
+            </Button>
+          ))}
+          {metric !== "dependencies" && runtimeChanges.length > 0 && (
+            <Button
+              variant="outline"
+              className="whitespace-normal h-auto"
+              onClick={() => update({ trend: "dependencies" })}
+            >
+              Runtime or Python changes · {runtimeChanges.length}
+            </Button>
+          )}
+        </div>
+      )}
       <div className="grid gap-2 sm:gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
         {keys.map((key) => {
           const Icon = icons[key];
@@ -277,6 +309,7 @@ function HistoryView({
             ? delta.map((change) => (
                 <div key={change.day} className="py-2 space-y-1 wrap-anywhere">
                   <strong>
+                    {runtimeChanges.includes(change) ? "Runtime / Python · " : ""}
                     {dt(change.day)} vs {dt(change.previous)}
                   </strong>
                   {change.removed.map((item) => (

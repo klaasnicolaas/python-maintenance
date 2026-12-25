@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { regressionSchema } from "./trends.ts";
 
 const str = z.string(),
   num = z.number(),
@@ -65,6 +66,7 @@ const triage = z
   })
   .optional();
 const pack = z.object({
+  regressions: regressionSchema.array().optional(),
   triage,
   consumers: z
     .array(

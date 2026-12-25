@@ -126,6 +126,12 @@ Unpublished GitHub releases stay private. To view draft counts, run `python3 dra
 
 Each public repository has one JSON file keyed by its stable GitHub node ID. Refreshes replace the current day. Days without a snapshot and missing measurements remain gaps. A zero is an observed value. CI reflects the latest default branch commit at collection time, so intraday failures can disappear after recovery. Requirement comparisons use successive recorded snapshots and include development and optional groups, including version changes with the same total count.
 
+The [Regressions filter](https://klaasnicolaas.github.io/python-maintenance/actions/?category=regression) uses the last five consecutive successful UTC days as a baseline for each metric. Two consecutive affected days trigger a signal. A single recovered observation clears it. Missing calendar days break the sequence. Each refresh replaces the current day, so repeated builds do not advance a streak.
+
+- Coverage must drop by at least two percentage points from the median. Tests must drop by at least 10% and two tests, or from a positive median to zero. The baseline stays fixed during a drop.
+- Two failed or errored CI days, two unknown CI days, or two days of missing tests or coverage after successful CI have separate signals. Running or pending CI interrupts the sequence. Existing CI and coverage checks still report immediately and absorb related trend evidence.
+- Trends highlights changes to runtime and optional dependencies and Python requirements. Python comparisons start with two snapshots containing that field. These changes do not create release actions. A dated view evaluates regressions only through the selected end date, using prior history even outside the chart window.
+
 Pages and the tip of the `metrics` branch retain up to 365 calendar days for the current inventory. Older public records remain in Git commit history. The archive job runs only on main after validation, commits changed files only, and refuses to replace a newer archive. PRs only read the archive. A new installation needs an empty orphan `metrics` branch before its first build.
 
 ## Downstream adoption

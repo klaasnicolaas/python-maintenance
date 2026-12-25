@@ -1,5 +1,6 @@
 import { distribution } from "./pypi";
 import type { Pack, Snapshot } from "./schema";
+import { regressionText } from "./trends";
 export const priorities = { fix: "Needs attention", review: "Review", watch: "Monitor" };
 export const categories = {
   pr: "Pull requests",
@@ -8,6 +9,7 @@ export const categories = {
   publication: "Publication",
   ci: "CI",
   coverage: "Coverage",
+  regression: "Regressions",
   audit: "Audit",
 };
 type Item = {
@@ -18,6 +20,7 @@ type Item = {
   reason: string;
   next: string;
   href: string;
+  trend?: string;
   runs?: { id: number; name: string; state: string }[];
   base?: string;
 };
@@ -278,6 +281,7 @@ export function buildQueue(data: Snapshot, gh: string) {
       });
     }
     const [sha, , status] = p.history[0];
+    const start = items.length;
     add(p.n, base, sha, status, p.prs, p.findings, p.triage);
     if ((p.cov == null && status === "SUCCESS") || (p.cov != null && p.cov < p.min)) {
       items.push({
@@ -295,6 +299,27 @@ export function buildQueue(data: Snapshot, gh: string) {
             : "Inspect uncovered lines and add tests.",
         href: p.job || `${base}/actions`,
       });
+    }
+    const signals = p.regressions ?? [];
+    if (signals.length) {
+      const summary = signals.map(regressionText).join(" · ");
+      const existing = items
+        .slice(start)
+        .find((item) => item.category === "ci" || item.category === "coverage");
+      const trend = `${import.meta.env?.BASE_URL ?? "/"}trends/?project=${encodeURIComponent(p.n)}&trend=${signals[0].metric}`;
+      if (existing) {
+        existing.reason += ` · ${summary}`;
+        existing.trend = trend;
+      } else
+        items.push({
+          scope: p.n,
+          title: "Sustained regression",
+          priority: "review",
+          category: "regression",
+          reason: summary,
+          next: "Compare the last successful measurements and inspect the first affected commit.",
+          href: trend,
+        });
     }
   }
   const t = data.template;

@@ -31,7 +31,9 @@ export function ActionCenter() {
   const category = state.category ?? "all";
   const filtered = queue.filter(
     (item) =>
-      (category === "all" || item.category === category) &&
+      (category === "all" ||
+        item.category === category ||
+        (category === "regression" && item.trend)) &&
       [
         item.title,
         item.scope,
@@ -138,6 +140,7 @@ export function ActionCenter() {
                     </AccordionTrigger>
                     <AccordionContent className="pb-1 space-y-3">
                       <p>{item.next}</p>
+                      {item.trend && <Link href={item.trend}>View trend</Link>}
                       {!!item.runs?.length && (
                         <div className="col-span-2 flex gap-2 flex-wrap">
                           {item.runs.map((run) => (
@@ -176,6 +179,7 @@ export function ActionCenter() {
                           : "View file",
                         ci: "View checks",
                         coverage: "Inspect job",
+                        regression: "View trend",
                         audit: "View audit",
                       }[item.category]
                     }

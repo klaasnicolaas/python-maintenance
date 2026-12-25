@@ -24,6 +24,7 @@ def rollup(previous, pack, today):
         **{f"extra/{k}": v for k, v in pack["optional"].items()},
     }
     rows[today.isoformat()] = {
+        "python": pack["py"],
         "coverage": pack["cov"],
         "tests": pack["tests"],
         "ci": pack["history"][0][2],

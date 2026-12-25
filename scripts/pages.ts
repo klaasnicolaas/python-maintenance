@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { snapshot } from "../src/schema.ts";
-import { historySchema } from "../src/trends.ts";
+import { historySchema, regressions } from "../src/trends.ts";
 
 const output = "dist/pages/python-maintenance";
-const data = snapshot.parse(JSON.parse(readFileSync("dist/client/data.json", "utf8")));
+const raw = JSON.parse(readFileSync("dist/client/data.json", "utf8"));
+const data = snapshot.parse(raw);
 const shell = readFileSync("dist/client/_shell.html", "utf8");
 // Permit only the inline bootstrap scripts generated for this particular build.
 const hashes = Array.from(
@@ -21,17 +22,19 @@ const html = shell.replace(
 );
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
-for (const name of ["assets", "data.json", "favicon.svg"])
+for (const name of ["assets", "favicon.svg"])
   cpSync(`dist/client/${name}`, `${output}/${name}`, { recursive: true });
 mkdirSync(`${output}/history`);
-for (const pack of data.packs) {
+for (const [index, pack] of data.packs.entries()) {
   const path = `history/${pack.repositoryId}.json`;
   const rows = historySchema.parse(
     JSON.parse(readFileSync(`dist/client/${path}`, "utf8")),
   );
   if (!rows[data.updated.slice(0, 10)]) throw Error("Missing current measurement");
+  raw.packs[index].regressions = regressions(rows, data.updated.slice(0, 10));
   writeFileSync(`${output}/${path}`, `${JSON.stringify(rows, null, 1)}\n`);
 }
+writeFileSync(`${output}/data.json`, JSON.stringify(raw));
 for (const route of [
   "",
   "trends",
