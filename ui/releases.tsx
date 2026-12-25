@@ -8,7 +8,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
-import { classify, filters, type Report, reportSchema } from "../src/releases";
+import { classify, filters, guidance, type Report, reportSchema } from "../src/releases";
 import { type Search, useFilters } from "../src/search";
 import {
   Accordion,
@@ -26,6 +26,9 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
   const { p, pulls, local } = row;
   const url = repo(p);
   const diff = p.comparison;
+  const pub = p.publication;
+  const validation = p.validation;
+  const next = guidance(p);
   return (
     <div className="space-y-3 pb-2">
       <div className="flex flex-wrap gap-2">
@@ -39,6 +42,37 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
           </Link>
         )}
       </div>
+      {pub && (
+        <div className="flex flex-wrap gap-2 items-center text-xs">
+          {pub.run ? (
+            <Link href={`${url}/actions/runs/${pub.run}`}>Publication · {pub.state}</Link>
+          ) : (
+            <span>Publication · {pub.state}</span>
+          )}
+          {pub.files && (
+            <Link
+              href={`https://pypi.org/project/${p.name}/${p.release.replace(/^v/i, "")}/#files`}
+            >
+              PyPI · {pub.files.join(" + ") || "No files"}
+            </Link>
+          )}
+        </div>
+      )}
+      {(validation || next) && (
+        <div className="space-y-1 text-sm wrap-anywhere">
+          <Link href={`${url}/commit/${diff.head}`}>
+            Validation · {diff.head.slice(0, 8)}
+          </Link>
+          {next && <p>{next}</p>}
+          <p>
+            {!validation
+              ? "Downstream · Not tested"
+              : validation.state === "Expired"
+                ? "Downstream · Revalidate this commit"
+                : `${validation.state} · ${validation.scope} · ${validation.version}`}
+          </p>
+        </div>
+      )}
       {diff.state === "unknown" ? (
         <p>Tag or comparison unavailable.</p>
       ) : diff.state === "new" ? (
@@ -233,6 +267,11 @@ export function Releases() {
                           </Badge>
                         )}
                       </span>
+                      {row.warnings && (
+                        <span className="col-span-full text-xs font-medium">
+                          {row.warnings}
+                        </span>
+                      )}
                       {row.reason && (
                         <span className="col-span-2 text-xs text-muted-foreground font-normal sm:hidden">
                           {row.reason}
@@ -256,7 +295,7 @@ export function Releases() {
         <details className="text-sm text-muted-foreground">
           <summary className="cursor-pointer">Generate a local report</summary>
           <p className="mt-2">
-            Run in PyFleet with GitHub CLI access. Counts stay in this tab.
+            Run in PyFleet with GitHub CLI access. Counts and warnings stay in this tab.
           </p>
           <code className="block wrap-anywhere bg-muted p-2 mt-2 rounded-md">
             python3 drafts.py &gt; ~/pyfleet-drafts.json

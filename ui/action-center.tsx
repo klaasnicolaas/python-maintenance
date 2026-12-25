@@ -170,6 +170,7 @@ export function ActionCenter() {
                       {
                         pr: "Open PR",
                         issue: "View issue",
+                        publication: "Inspect release",
                         downstream: item.href.includes("/pull/")
                           ? "Open PR"
                           : "View file",

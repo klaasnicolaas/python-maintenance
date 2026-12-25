@@ -9,6 +9,8 @@ from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from publication import artifacts
+
 PYPI = "https://pypi.org/pypi/{}/json"
 STATS = "https://pypistats.org/api/packages/{}/recent"
 
@@ -115,6 +117,8 @@ def enrich(packs, cache, owner):
                 if service == PYPI:
                     repo = f"https://github.com/{owner}/python-{p['n']}"
                     record.update(metadata(result, name, repo))
+                    if record["status"] == "verified":
+                        p["_files"] = artifacts(result, name, p.get("release"))
                 else:
                     counts = downloads(result, name, today)
                     record["downloads"] = counts
