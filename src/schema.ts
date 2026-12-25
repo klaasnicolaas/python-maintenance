@@ -87,6 +87,33 @@ const pack = z.object({
   stars: num,
   issues: num,
   release: str,
+  publication: z
+    .object({
+      state: z.enum([
+        "Published",
+        "Artifacts only",
+        "Running",
+        "Delayed",
+        "Propagating",
+        "Run failed",
+        "Missing artifacts",
+        "Version mismatch",
+        "Unknown",
+      ]),
+      files: z.array(z.enum(["wheel", "sdist"])).nullable(),
+      run: num.int().positive().optional(),
+    })
+    .optional(),
+  validation: z
+    .union([
+      z.object({ state: z.literal("Expired") }),
+      z.object({
+        state: z.enum(["Passed", "Failed", "Contract only"]),
+        version: str,
+        scope: str,
+      }),
+    ])
+    .optional(),
   audit: z
     .object({
       files: strings,

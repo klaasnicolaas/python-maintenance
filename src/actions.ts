@@ -4,6 +4,7 @@ export const categories = {
   pr: "Pull requests",
   issue: "Issues",
   downstream: "Downstream",
+  publication: "Publication",
   ci: "CI",
   coverage: "Coverage",
   audit: "Audit",
@@ -244,6 +245,26 @@ export function buildQueue(data: Snapshot, gh: string) {
       }
     }
     const base = `${gh}/python-${p.n}`;
+    const pub = p.publication;
+    if (
+      pub &&
+      ["Run failed", "Missing artifacts", "Delayed", "Version mismatch"].includes(
+        pub.state,
+      )
+    ) {
+      items.push({
+        scope: p.n,
+        category: "publication",
+        title: `Publication · ${p.release}`,
+        reason: pub.state,
+        priority:
+          pub.state === "Run failed" || pub.state === "Missing artifacts"
+            ? "fix"
+            : "review",
+        href: pub.run ? `${base}/actions/runs/${pub.run}` : `${base}/releases`,
+        next: "Compare the tag and release workflow with the files already on PyPI before retrying.",
+      });
+    }
     const [sha, , status] = p.history[0];
     add(p.n, base, sha, status, p.prs, p.findings, p.triage);
     if ((p.cov == null && status === "SUCCESS") || (p.cov != null && p.cov < p.min)) {

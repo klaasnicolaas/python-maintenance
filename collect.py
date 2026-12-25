@@ -11,6 +11,7 @@ from pathlib import Path
 
 from downstream import monitor
 from issue_triage import triage
+from publication import check_release
 from registry import enrich
 from release_audit import audit_package
 
@@ -392,6 +393,7 @@ def package(entry):
         triage=triage(row["issues"]),
         comparison=compare_release(name, release, head["oid"], metadata),
         drafter=drafter(name, head),
+        _published=release.get("publishedAt"),
         release=release.get("tagName", ""),
         date=(release.get("publishedAt") or "")[:10],
         prs=pull_requests(name, row),
@@ -482,6 +484,7 @@ def build():
     enrich(packs, CACHE, OWNER)
     monitor(packs, gh)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda p: check_release(p, gh, OWNER), packs))
         list(pool.map(lambda p: audit_package(p, gh, OWNER), packs))
     measured = sum(p["cov"] is not None for p in packs)
     print(f"{len(packs)} packages, {measured} measurements, {len(epics)} epics")

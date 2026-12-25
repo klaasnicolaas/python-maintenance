@@ -1,0 +1,44 @@
+{
+  "dresden": {
+    "commit": "f342cb683c6aba9d765fad926777ce2cda5f085a",
+    "version": "2.0.0",
+    "scope": "NIPKaart disabled parking",
+    "state": "Passed"
+  },
+  "dusseldorf": {
+    "commit": "f533e45174e933b4b614c2d515230ce85456a23a",
+    "version": "2.0.0",
+    "scope": "NIPKaart disabled parking",
+    "state": "Passed"
+  },
+  "eiswarnung": {
+    "commit": "adf46266da657b89b38bf4c1594ae76e59f28242",
+    "version": "3.0.0",
+    "scope": "Forecast contract tests",
+    "state": "Contract only"
+  },
+  "hamburg": {
+    "commit": "a3cdc537a2f610d1b4b1a70f5f509ce4a80c67d2",
+    "version": "5.0.0",
+    "scope": "NIPKaart disabled and offstreet parking",
+    "state": "Passed"
+  },
+  "liege": {
+    "commit": "9e993a46926917c30328656d59b8e231ce555570",
+    "version": "2.0.0",
+    "scope": "NIPKaart disabled parking",
+    "state": "Passed"
+  },
+  "omnikinverter": {
+    "commit": "b8f6a7f09bd7c696291f4507167b3c6ae951f06c",
+    "version": "3.0.0",
+    "scope": "Home Assistant Omnik",
+    "state": "Passed"
+  },
+  "spoolman": {
+    "commit": "1095f3f386ed9c067730dad194383f8fb0da2c43",
+    "version": "1.0.0",
+    "scope": "HTTP and HTTPS contract tests",
+    "state": "Contract only"
+  }
+}

@@ -7,6 +7,7 @@ test("group PR blockers and keep the action URL shareable", async ({ page, reque
   const p = d.packs[0];
   d.packs = [p];
   p.consumers = undefined;
+  p.publication = undefined;
   p.triage = undefined;
   d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
   d.templateFindings = [];
@@ -67,6 +68,7 @@ test("distinguish missing measurements, failed CI, low coverage and incomplete P
   const p = d.packs[0];
   d.packs = [p];
   p.consumers = undefined;
+  p.publication = undefined;
   p.triage = undefined;
   d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
   d.templateFindings = [];
@@ -93,6 +95,7 @@ test("expired approvals preserve workflow links and separate real failures", asy
   const p = d.packs[0];
   d.packs = [p];
   p.consumers = undefined;
+  p.publication = undefined;
   p.triage = undefined;
   const signals = {
     draft: false,
@@ -133,6 +136,7 @@ test("filter public issues and preserve links across refresh", async ({
   const p = d.packs[0];
   d.packs = [p];
   p.consumers = undefined;
+  p.publication = undefined;
   p.triage = {
     items: [
       { num: 42, title: "Meter timeout", kind: "bug" },
