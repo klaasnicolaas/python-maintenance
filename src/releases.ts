@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { distribution } from "./pypi";
 import type { Pack } from "./schema";
 export const reportSchema = z.strictObject({
   warnings: z
@@ -44,6 +45,8 @@ const decisions = {
 function decision(p: Pack): { status: keyof typeof decisions; reason: string } {
   const d = p.comparison;
   const publication = p.publication?.state;
+  if (publication === "Yanked")
+    return { status: "blocked", reason: "The tagged release was yanked on PyPI." };
   if (
     publication === "Run failed" ||
     publication === "Missing artifacts" ||
@@ -60,6 +63,16 @@ function decision(p: Pack): { status: keyof typeof decisions; reason: string } {
     };
   if (publication && publication !== "Published" && publication !== "Artifacts only")
     return { status: "review", reason: `Publication · ${publication}` };
+  const registry = distribution(p);
+  if (
+    publication &&
+    registry.flags.mismatch &&
+    (d.state === "identical" ||
+      (d.state === "ahead" &&
+        p.history[0][2] === "SUCCESS" &&
+        p.audit?.status !== "blocked"))
+  )
+    return { status: "review", reason: `PyPI · ${registry.label}` };
   if (d.state === "identical") return { status: "identical", reason: "" };
   if (d.state !== "ahead" || d.partial || d.sourceFiles == null)
     return { status: "review", reason: "Verify release history." };

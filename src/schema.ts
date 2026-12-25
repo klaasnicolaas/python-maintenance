@@ -96,6 +96,7 @@ const pack = z.object({
         "Delayed",
         "Propagating",
         "Run failed",
+        "Yanked",
         "Missing artifacts",
         "Version mismatch",
         "Unknown",

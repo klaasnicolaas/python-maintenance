@@ -205,6 +205,9 @@ test("failed publication blocks an identical tag, a pending upload can recover",
   d.packs = [p];
   p.comparison.state = "identical";
   p.comparison.base = p.comparison.head;
+  p.audit = undefined;
+  p.release = "v2.0.0";
+  p.pypi = { status: "verified", version: "2.0.0", requires: p.py, python: [] };
   p.publication = { run: 42, files: [], state: "Run failed" };
   p.validation = { state: "Expired" };
   await page.route("**/data.json", (r) => r.fulfill({ json: d }));

@@ -65,6 +65,25 @@ class RegistryTests(unittest.TestCase):
             self.assertEqual(self.pack["pypi"]["version"], "1.0")
             self.assertNotIn("downloads", self.pack["pypi"])
 
+    def test_tag_withdrawal_outage_and_recovery(self):
+        self.pack["release"] = "v1.0"
+        wheel = {
+            "packagetype": "bdist_wheel",
+            "filename": "new_name-1.0-py3-none-any.whl",
+            "yanked": True,
+        }
+        data = {**INFO, "releases": {"1.0": [wheel]}}
+        self.fetch(data, STATS)
+        self.assertTrue(self.pack["_yanked"])
+        self.fetch(TimeoutError())
+        self.assertEqual(self.pack["pypi"], {"status": "unavailable"})
+        self.assertNotIn("_yanked", self.pack)
+        self.assertNotIn("_files", self.pack)
+        wheel["yanked"] = False
+        self.fetch(data, STATS)
+        self.assertFalse(self.pack["_yanked"])
+        self.assertEqual(self.pack["_files"], ["wheel"])
+
     def test_rate_limit_stops_only_affected_source(self):
         second = self.pack.copy()
         limit = HTTPError("", 429, "", {}, None)
