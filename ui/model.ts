@@ -114,9 +114,6 @@ function makeModel(data: Snapshot) {
   const sameCodecov = A.filter(
     (p) => data.codecov && p.codecov?.[0] === data.codecov[0],
   ).length;
-  const sameMock = A.filter((p) =>
-    p.dev.includes(`aresponses${data.baseline.aresponses}`),
-  ).length;
   const deps: Record<string, { p: Pack; kind: string; range: string }[]> =
     Object.create(null);
   for (const p of A)
@@ -126,10 +123,10 @@ function makeModel(data: Snapshot) {
       Optional: Object.values(p.optional).flat(),
     }))
       for (const item of items) {
-        const match = item.match(/^([\w.-]+)(.*)$/);
+        const match = item.trim().match(/^([\w.-]+)\s*(.*)$/);
         if (!match) continue;
         const [, name, range] = match,
-          key = name.toLowerCase().replaceAll("_", "-");
+          key = name.toLowerCase().replace(/[-_.]+/g, "-");
         deps[key] ??= [];
         deps[key].push({
           p,
@@ -235,7 +232,6 @@ function makeModel(data: Snapshot) {
     queue,
     checkedAt,
     sameCodecov,
-    sameMock,
     deps,
     filtered,
     exportCsv,

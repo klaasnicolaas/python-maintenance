@@ -163,6 +163,25 @@ const epic = z.object({
 export const snapshot = z.object({
   updated: str,
   auditDate: str,
+  pins: z
+    .array(
+      z.object({
+        name: str,
+        expected: str,
+        source: str,
+        issues: z.array(
+          z.object({
+            package: str,
+            path: str,
+            source: str,
+            actual: str,
+            prs: z.array(num.int().positive()),
+            incomplete: z.boolean(),
+          }),
+        ),
+      }),
+    )
+    .optional(),
   baseline: z.record(str, str),
   codecov: pin,
   templateFindings: strings,

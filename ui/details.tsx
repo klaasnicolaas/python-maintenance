@@ -156,9 +156,10 @@ function PackageDetails({ p }: { p: Pack }) {
                           open(
                             "dependency",
                             item
+                              .trim()
                               .split(/[^\w.-]/)[0]
                               .toLowerCase()
-                              .replaceAll("_", "-"),
+                              .replace(/[-_.]+/g, "-"),
                           )
                         }
                       >
