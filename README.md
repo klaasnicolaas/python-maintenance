@@ -134,7 +134,7 @@ For changes that need a release review, expand the row for version options. Test
 
 ### Local draft diagnostics
 
-Unpublished GitHub releases stay private. To view draft counts, run `python3 drafts.py > ~/pyfleet-drafts.json` locally with an authorised GitHub CLI account and load that file in the Releases page. Keep it outside the checkout. The report contains a timestamp and aggregate counts by repository. It flags repeated normalized versions, versions at or below the latest published release, and versions it cannot verify. It never includes draft tags, titles or bodies. Review multiple drafts manually before taking any action. Insufficient access and truncated results are unknown. The browser reads the file in memory and discards it when you leave the page. CI never generates this report. PyFleet has no publishing action.
+Unpublished GitHub releases stay private. To view draft counts, run `python3 drafts.py > ~/pyfleet-drafts.json` locally with an authorised GitHub CLI account and inspect the JSON locally. Keep the report outside the checkout. The report contains a timestamp and aggregate counts by repository. It flags repeated normalized versions, versions at or below the latest published release, and versions it cannot verify. It never includes draft tags, titles or bodies. Review multiple drafts manually before taking any action. Insufficient access and truncated results are unknown. The dashboard does not import this report and CI never generates it. PyFleet has no publishing action.
 
 ## Daily trends
 
