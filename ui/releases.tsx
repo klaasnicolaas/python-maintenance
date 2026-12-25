@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   CircleCheck,
   CircleX,
   GitCommitHorizontal,
@@ -116,6 +117,7 @@ const cards = [
   ["blocked", CircleX],
   ["review", ScanSearch],
   ["maintenance", Wrench],
+  ["identical", BadgeCheck],
 ] as const;
 export function Releases() {
   const { A } = useFleet();
@@ -136,14 +138,14 @@ export function Releases() {
   const reset = () => update({ release: undefined, project: undefined, q: undefined });
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {cards.map(([id, Icon]) => (
           <Button
             variant="outline"
             aria-pressed={selected === id}
             key={id}
             onClick={() => filter(selected === id ? "all" : id)}
-            className="h-auto p-4 flex-col items-start gap-1 rounded-xl aria-pressed:outline-2 aria-pressed:outline-primary"
+            className="last:col-span-2 lg:last:col-span-1 h-auto p-4 flex-col items-start gap-1 rounded-xl aria-pressed:outline-2 aria-pressed:outline-primary"
           >
             <span className="flex w-full items-center gap-2 justify-between text-muted-foreground text-xs sm:text-sm whitespace-normal text-left">
               {filters[id]}
@@ -214,7 +216,11 @@ export function Releases() {
                         <Badge
                           variant={flags.blocked ? "destructive" : "secondary"}
                           className={
-                            flags.review ? "warning" : flags.recommended ? "success" : ""
+                            flags.review
+                              ? "warning"
+                              : flags.recommended || flags.identical
+                                ? "success"
+                                : ""
                           }
                         >
                           {label}

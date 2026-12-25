@@ -23,9 +23,16 @@ export const filters = {
   draft: "Draft release PRs",
   local: "Local release drafts",
 };
-function decision(p: Pack) {
+const decisions = {
+  recommended: { priority: 0, label: "Recommended" },
+  blocked: { priority: 1, label: "Blocked" },
+  review: { priority: 2, label: "Review" },
+  maintenance: { priority: 3, label: "Maintenance" },
+  identical: { priority: 4, label: "Up to date" },
+} as const;
+function decision(p: Pack): { status: keyof typeof decisions; reason: string } {
   const d = p.comparison;
-  if (d.state === "identical") return { status: "maintenance", reason: "" };
+  if (d.state === "identical") return { status: "identical", reason: "" };
   if (d.state !== "ahead" || d.partial || d.sourceFiles == null)
     return { status: "review", reason: "Verify release history." };
   if (["FAILURE", "ERROR"].includes(p.history[0][2]))
@@ -53,7 +60,7 @@ export function classify(p: Pack, report?: Report) {
     all: true,
     source: (diff.sourceFiles ?? 0) > 0,
     ahead: (diff.ahead ?? 0) > 0,
-    identical: diff.state === "identical",
+    identical: status === "identical",
     new: diff.state === "new",
     unknown:
       ["unknown", "diverged", "behind"].includes(diff.state) ||
@@ -63,22 +70,14 @@ export function classify(p: Pack, report?: Report) {
     draft: pulls.some((pr) => pr.signals?.draft),
     local: (local ?? 0) > 0,
   };
+  const { priority, label: decisionLabel } = decisions[status];
   const label = {
     new: "No release",
     unknown: "Unavailable",
     behind: "Branch behind",
     diverged: "Diverged",
-    identical: "Up to date",
-    ahead: flags.source
-      ? "Source changes"
-      : diff.partial || diff.sourceFiles == null
-        ? "Check files"
-        : "Other changes",
+    identical: decisionLabel,
+    ahead: flags.unknown && !flags.source ? "Check files" : decisionLabel,
   }[diff.state];
-  const priority = flags.recommended ? 0 : flags.blocked ? 1 : flags.review ? 2 : 3;
-  const badge =
-    diff.state === "ahead" && !flags.unknown
-      ? ["Recommended", "Blocked", "Review", "Maintenance"][priority]
-      : label;
-  return { p, pulls, flags, label: badge, local, reason, priority };
+  return { p, pulls, flags, label, local, reason, priority };
 }
