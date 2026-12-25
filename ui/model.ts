@@ -97,7 +97,9 @@ function makeModel(data: Snapshot) {
     A.filter((p) => p.findings.length).length + Number(data.templateFindings.length > 0);
   const health = Object.fromEntries(A.map((p) => [p.n, assess(p, data, gh)]));
   const queue = buildQueue(data, gh);
-  const healthy = queue.length === 0 && A.every((p) => health[p.n].state === "healthy");
+  const healthy =
+    queue.every((item) => item.category === "issue" && item.priority === "watch") &&
+    A.every((p) => health[p.n].state === "healthy");
   const checkedAt = new Date(data.updated).toLocaleString("en-GB", {
     day: "numeric",
     month: "short",

@@ -169,6 +169,7 @@ export function ActionCenter() {
                     {
                       {
                         pr: "Open PR",
+                        issue: "View issue",
                         ci: "View checks",
                         coverage: "Inspect job",
                         audit: "View audit",

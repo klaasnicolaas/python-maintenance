@@ -67,7 +67,9 @@ function PackageDetails({ p }: { p: Pack }) {
           [
             "GitHub stars",
             p.stars,
-            p.issues + (p.issues === 1 ? " open issue" : " open issues"),
+            p.triage
+              ? `${p.triage.items.length}${p.triage.partial ? "+" : ""} in issue triage`
+              : p.issues + (p.issues === 1 ? " open issue" : " open issues"),
           ],
         ].map(([label, v, hint]) => (
           <div key={label} className="p-3 bg-muted rounded-lg text-xs">

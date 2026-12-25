@@ -37,7 +37,15 @@ The package and dependency views use the shadcn data table pattern with TanStack
 
 ## Action Center
 
-[Open the queue](https://klaasnicolaas.github.io/python-maintenance/actions/) or share a [filtered view](https://klaasnicolaas.github.io/python-maintenance/actions/?priority=fix). Select a priority card to filter the list. Search matches package names, PR numbers, workflow names and reasons.
+[Open the queue](https://klaasnicolaas.github.io/python-maintenance/actions/) or share a [filtered view](https://klaasnicolaas.github.io/python-maintenance/actions/?priority=fix). Select a priority card to filter the list. Search matches package names, issue and PR numbers, titles, workflow names and reasons.
+
+[Filter by Issues](https://klaasnicolaas.github.io/python-maintenance/actions/?category=issue) to see open package and template issues. The collector skips bot-created Dependency Dashboards and ignores bot comments. It treats owners, members and collaborators as maintainers. Only the public issue number, title and classification appear in the snapshot. PyFleet never posts replies or changes labels.
+
+- **Needs attention** highlights reported bugs and high-priority work.
+- **Review** highlights unanswered community reports, follow-up replies and issues without enough evidence. A new community reply after a maintainer response takes precedence over a waiting label.
+- **Monitor** includes work in progress, backlog items, labelled requests for information, feature requests and issues last answered by a maintainer. A maintainer response alone does not imply the reporter owes a reply. The no-stale label has no triage effect.
+
+The collector reads the 100 most recently updated open issues per repository, up to 25 labels and the last 30 comments per issue. A partial list links to the repository. Incomplete conversations require review unless an explicit workflow label already establishes the status. Package health is assessed separately. Monitor-only issues do not trigger the overview warning.
 
 PyFleet groups evidence by PR and links directly to the affected runs. It checks the latest PR commit, review decision, unresolved conversations and merge status. The collector reads up to 100 workflow runs and 100 review threads per PR and flags incomplete results. Workflow failures can still appear when the combined commit status is green. Confirm current merge requirements on GitHub before acting.
 

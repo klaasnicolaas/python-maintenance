@@ -2,6 +2,7 @@ import type { Pack, Snapshot } from "./schema";
 export const priorities = { fix: "Needs attention", review: "Review", watch: "Monitor" };
 export const categories = {
   pr: "Pull requests",
+  issue: "Issues",
   ci: "CI",
   coverage: "Coverage",
   audit: "Audit",
@@ -101,6 +102,48 @@ function pullItem(scope: string, base: string, p: Pack["prs"][number]): Item {
     ],
   };
 }
+const issueActions = {
+  active: ["watch", "In progress", "Check the linked work for updates."],
+  urgent: ["fix", "High priority", "Check the impact and agree on the next step."],
+  bug: [
+    "fix",
+    "Reported bug",
+    "Check the reproduction steps and investigate the affected version.",
+  ],
+  first: [
+    "review",
+    "First response needed",
+    "Read the report and reply or ask for missing details.",
+  ],
+  followup: [
+    "review",
+    "New community reply",
+    "Check the latest reply and decide what to do next.",
+  ],
+  review: [
+    "review",
+    "Needs triage",
+    "Check the scope and decide whether to schedule work.",
+  ],
+  unknown: [
+    "review",
+    "Incomplete issue history",
+    "Check the labels and conversation on GitHub.",
+  ],
+  waiting: [
+    "watch",
+    "Waiting for reporter",
+    "Check whether the requested information has arrived.",
+  ],
+  feature: ["watch", "Feature request", "Revisit when planning enhancements."],
+  backlog: ["watch", "Backlog", "Revisit when the issue is ready for work."],
+  answered: [
+    "watch",
+    "Maintainer replied",
+    "Check the last response before following up.",
+  ],
+} as const;
+
 export function buildQueue(data: Snapshot, gh: string) {
   const items: Item[] = [];
   function add(
@@ -110,7 +153,31 @@ export function buildQueue(data: Snapshot, gh: string) {
     status: string,
     prs: Pack["prs"],
     findings: string[],
+    triage: Pack["triage"],
   ) {
+    for (const issue of triage?.items ?? []) {
+      const [priority, reason, next] = issueActions[issue.kind];
+      items.push({
+        scope: `${scope} #${issue.num}`,
+        title: issue.title,
+        category: "issue",
+        priority,
+        reason,
+        next,
+        href: `${base}/issues/${issue.num}`,
+      });
+    }
+    if (triage?.partial)
+      items.push({
+        scope,
+        title: "Open issues",
+        category: "issue",
+        priority: "review",
+        reason: "Partial issue list",
+        next: "Check the remaining open issues on GitHub.",
+        href: `${base}/issues`,
+      });
+
     for (const pr of prs) items.push(pullItem(scope, base, pr));
     if (status !== "SUCCESS") {
       const failed = ["FAILURE", "ERROR"].includes(status);
@@ -143,7 +210,7 @@ export function buildQueue(data: Snapshot, gh: string) {
   for (const p of data.packs) {
     const base = `${gh}/python-${p.n}`;
     const [sha, , status] = p.history[0];
-    add(p.n, base, sha, status, p.prs, p.findings);
+    add(p.n, base, sha, status, p.prs, p.findings, p.triage);
     if ((p.cov == null && status === "SUCCESS") || (p.cov != null && p.cov < p.min)) {
       items.push({
         scope: p.n,
@@ -170,6 +237,7 @@ export function buildQueue(data: Snapshot, gh: string) {
     t?.checks ?? "UNKNOWN",
     t?.prs ?? [],
     data.templateFindings,
+    t?.triage,
   );
   const order = { fix: 0, review: 1, watch: 2 };
   return items.sort(
