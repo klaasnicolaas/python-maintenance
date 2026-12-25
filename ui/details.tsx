@@ -15,7 +15,7 @@ import type { Detail } from "./common";
 import { History, Link, Pulls, Row, State, useDetail } from "./common";
 import { Distribution } from "./distribution";
 import { PackageHealth } from "./health";
-import { dt, gh, hist, pct, repo, useFleet } from "./model";
+import { dt, gh, hist, repo, useFleet } from "./model";
 import { Progress } from "./progress";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./sheet";
 
@@ -94,20 +94,18 @@ function PackageDetails({ p }: { p: Pack }) {
       )}
       <div className="grid grid-cols-2 gap-3">
         {[
-          ["Coverage", pct(p.cov), `Minimum ${p.min}%`],
-          ["Tests passed", p.tests ?? "—", `Python ${p.pin}`],
+          ["Tests passed", p.tests ?? "—"],
           ["Python", p.pin, `Requires ${p.py}`],
+          ["GitHub stars", p.stars],
           [
-            "GitHub stars",
-            p.stars,
-            p.triage
-              ? `${p.triage.items.length}${p.triage.partial ? "+" : ""} in issue triage`
-              : p.issues + (p.issues === 1 ? " open issue" : " open issues"),
+            "Open issues",
+            p.issues,
+            p.triage?.partial ? `${p.triage.items.length} in triage` : undefined,
           ],
         ].map(([label, v, hint]) => (
           <div key={label} className="p-3 bg-muted rounded-lg text-xs">
             {label}
-            <strong className="block my-1 text-xl">{v}</strong>
+            <strong className="block mt-1 text-xl">{v}</strong>
             {hint}
           </div>
         ))}
@@ -317,7 +315,6 @@ function Content({ type, item: x }: Detail) {
           ["Epic activity", timestamp(data.epicUpdated)],
           ["Coverage", `${measured.length}/${A.length} measured`],
           ["Downloads", "PyPI Stats · Daily"],
-          ["Unavailable", "—"],
         ].map(([label, value]) => (
           <div key={label + value} className="flex justify-between gap-3 py-2">
             <dt className="text-muted-foreground">{label}</dt>
@@ -329,19 +326,19 @@ function Content({ type, item: x }: Detail) {
         {[
           [
             "Refresh & audit",
-            "Times are in Amsterdam. Unchanged checks can skip a build. A failed refresh keeps the last snapshot. Epic edits do not renew the weekly audit.",
+            "Skipped or failed refreshes keep the last snapshot. Epic edits leave the audit date unchanged.",
           ],
           [
             "Tests & coverage",
-            "First pytest run from the successful development Python job on main. Each measured package has equal weight.",
+            "We use the first pytest run from the successful development Python job on main. Each package counts equally.",
           ],
           [
             "CI history",
-            "One mark per commit, latest on the right. Green means passed, orange failed, grey pending or unknown.",
+            "Latest commit on the right. Green means passed, orange failed, grey pending or unknown.",
           ],
           [
             "Releases",
-            "Source changes count files under src/. Commits include maintenance. A successful draft workflow does not confirm a private draft. Publishing is manual.",
+            "File counts cover src/ only. Commits include maintenance. Check private drafts separately. Publishing is manual.",
           ],
           [
             "Dependencies",
@@ -349,7 +346,7 @@ function Content({ type, item: x }: Detail) {
           ],
           [
             "PyPI",
-            "Published versions are compared with GitHub releases. Python requirements are compared with the default branch. Download counts exclude known mirrors.",
+            "Versions are checked against GitHub releases and Python requirements against the default branch. Downloads exclude known mirrors.",
           ],
         ].map(([label, body]) => (
           <AccordionItem value={label} key={label}>

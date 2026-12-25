@@ -30,33 +30,57 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
   const validation = p.validation;
   const next = guidance(p);
   return (
-    <div className="space-y-3 pb-2">
-      <div className="flex flex-wrap gap-2">
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-x-4">
         {diff.base && diff.state !== "identical" && (
-          <Link href={`${url}/compare/${diff.base}...${diff.head}`}>Compare commits</Link>
-        )}
-        <Link href={`${url}/releases`}>GitHub releases</Link>
-        {p.drafter && (
-          <Link href={`${url}/actions/runs/${p.drafter.id}`}>
-            Draft workflow · {p.drafter.status.toLowerCase()}
+          <Link variant="link" href={`${url}/compare/${diff.base}...${diff.head}`}>
+            Compare commits
           </Link>
         )}
+        <Link variant="link" href={`${url}/releases`}>
+          GitHub releases
+        </Link>
       </div>
-      {pub && (
-        <div className="flex flex-wrap gap-2 items-center text-xs">
-          {pub.run ? (
-            <Link href={`${url}/actions/runs/${pub.run}`}>Publication · {pub.state}</Link>
-          ) : (
-            <span>Publication · {pub.state}</span>
+      {(p.drafter || pub) && (
+        <dl className="grid grid-cols-[auto_1fr] lg:grid-cols-[repeat(3,auto_auto)] lg:w-fit lg:[&>dd]:mr-4 items-center gap-x-3 text-xs sm:text-sm [&>dt]:text-muted-foreground [&>dd]:min-w-0">
+          {p.drafter && (
+            <>
+              <dt>Draft workflow</dt>
+              <dd>
+                <Link variant="link" href={`${url}/actions/runs/${p.drafter.id}`}>
+                  <span className="capitalize">{p.drafter.status.toLowerCase()}</span>
+                </Link>
+              </dd>
+            </>
           )}
-          {pub.files && (
-            <Link
-              href={`https://pypi.org/project/${p.name}/${p.release.replace(/^v/i, "")}/#files`}
-            >
-              PyPI · {pub.files.join(" + ") || "No files"}
-            </Link>
+          {pub && (
+            <>
+              <dt>Publication</dt>
+              <dd>
+                {pub.run ? (
+                  <Link variant="link" href={`${url}/actions/runs/${pub.run}`}>
+                    {pub.state}
+                  </Link>
+                ) : (
+                  pub.state
+                )}
+              </dd>
+              {pub.files && (
+                <>
+                  <dt>PyPI</dt>
+                  <dd>
+                    <Link
+                      variant="link"
+                      href={`https://pypi.org/project/${p.name}/${p.release.replace(/^v/i, "")}/#files`}
+                    >
+                      {pub.files.join(" + ") || "No files"}
+                    </Link>
+                  </dd>
+                </>
+              )}
+            </>
           )}
-        </div>
+        </dl>
       )}
       {(validation || next) && (
         <div className="space-y-1 text-sm wrap-anywhere">
@@ -140,9 +164,7 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
           {pr.signals?.draft ? "Draft" : "Open"} release PR #{pr.num} · {pr.title}
         </a>
       ))}
-      <p className="text-muted-foreground">
-        {local == null ? "Local drafts · Unknown" : `Local release drafts · ${local}`}
-      </p>
+      {local === 0 && <p className="text-muted-foreground">Local drafts · {local}</p>}
     </div>
   );
 }
@@ -179,13 +201,15 @@ export function Releases() {
             aria-pressed={selected === id}
             key={id}
             onClick={() => filter(selected === id ? "all" : id)}
-            className="last:col-span-2 lg:last:col-span-1 h-auto p-4 flex-col items-start gap-1 rounded-xl aria-pressed:outline-2 aria-pressed:outline-primary"
+            className="last:col-span-2 lg:last:col-span-1 h-auto p-4 flex-col justify-start items-start gap-1 rounded-xl aria-pressed:outline-2 aria-pressed:outline-primary"
           >
-            <span className="flex w-full items-center gap-2 justify-between text-muted-foreground text-xs sm:text-sm whitespace-normal text-left">
+            <span className="flex w-full items-start gap-2 justify-between text-muted-foreground text-xs sm:text-sm whitespace-normal text-left">
               {filters[id]}
               <Icon className="text-primary" />
             </span>
-            <strong className="text-2xl">{rows.filter((r) => r.flags[id]).length}</strong>
+            <strong className="mt-auto text-2xl">
+              {rows.filter((r) => r.flags[id]).length}
+            </strong>
           </Button>
         ))}
       </div>
@@ -224,7 +248,7 @@ export function Releases() {
               return (
                 <AccordionItem key={p.n} value={p.n}>
                   <AccordionTrigger className="items-center gap-2 hover:no-underline">
-                    <span className="grid flex-1 min-w-0 items-center grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 sm:grid-cols-[2fr_1fr_auto_1fr]">
+                    <span className="grid flex-1 min-w-0 items-center grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 sm:grid-cols-[2fr_1fr_5rem_1fr]">
                       <span className="font-semibold wrap-anywhere">
                         <span>{p.n}</span>
                         {row.reason && (
@@ -241,7 +265,7 @@ export function Releases() {
                           </span>
                         )}
                       </span>
-                      <span className="max-sm:row-start-2 max-sm:text-right text-xs sm:text-sm">
+                      <span className="max-sm:row-start-2 text-right text-xs sm:text-sm">
                         <Stat icon={GitCommitHorizontal} label="Commits">
                           {count == null ? "—" : fmt(count)}
                         </Stat>
@@ -292,15 +316,19 @@ export function Releases() {
         title="Private release drafts"
         action={<LockKeyhole className="size-4 text-muted-foreground" />}
       >
-        <details className="text-sm text-muted-foreground">
-          <summary className="cursor-pointer">Generate a local report</summary>
-          <p className="mt-2">
-            Run in PyFleet with GitHub CLI access. Counts and warnings stay in this tab.
-          </p>
-          <code className="block wrap-anywhere bg-muted p-2 mt-2 rounded-md">
-            python3 drafts.py &gt; ~/pyfleet-drafts.json
-          </code>
-        </details>
+        <Accordion type="single" collapsible className="max-w-xl">
+          <AccordionItem value="report">
+            <AccordionTrigger>Generate a local report</AccordionTrigger>
+            <AccordionContent className="text-muted-foreground">
+              <p>
+                Run from PyFleet with GitHub CLI access. The report stays in this tab.
+              </p>
+              <code className="block wrap-anywhere bg-muted p-2 mt-2 rounded-md">
+                python3 drafts.py &gt; ~/pyfleet-drafts.json
+              </code>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
         {report ? (
           <div className="flex gap-2 flex-wrap items-center mt-3">
             <span>
@@ -322,7 +350,7 @@ export function Releases() {
           <Input
             aria-label="Load local draft counts"
             type="file"
-            className="mt-3 max-w-sm cursor-pointer"
+            className="max-w-sm cursor-pointer"
             accept=".json"
             onChange={async (e) => {
               const file = e.target.files?.[0];

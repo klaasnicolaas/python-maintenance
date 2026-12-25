@@ -17,6 +17,11 @@ test("footer meets the viewport on short pages and follows long content", async 
   await page.goto("releases/");
   await expect(page.locator("h1")).toHaveText("Releases");
   await expect(footer).not.toBeInViewport();
+  const report = page.getByRole("button", { name: "Generate a local report" });
+  await report.click();
+  await expect(page.getByText(/python3 drafts.py/)).toBeVisible();
+  await report.click();
+  await expect(report).toHaveAttribute("aria-expanded", "false");
   await footer.scrollIntoViewIfNeeded();
   const mainBottom = await page
     .locator("main")

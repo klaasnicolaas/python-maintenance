@@ -1,6 +1,12 @@
 import { Link as RouteLink } from "@tanstack/react-router";
 import { type Health, healthLabels } from "../src/health";
 import type { Pack } from "../src/schema";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "./accordion";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Link } from "./common";
@@ -47,14 +53,18 @@ export function PackageHealth({ p }: { p: Pack }) {
           </li>
         ))}
       </ul>
-      <div className="p-3 text-xs text-muted-foreground space-y-2">
-        <details>
-          <summary className="cursor-pointer py-1">How health is assessed</summary>
-          <p className="mt-2">
-            {data.updated.slice(0, 10)} UTC · Failures take priority over review, unknown
-            and pending results. PRs are tracked separately.
-          </p>
-        </details>
+      <div className="px-3 text-xs text-muted-foreground [&>a]:mb-3">
+        <Accordion type="single" collapsible>
+          <AccordionItem value="health">
+            <AccordionTrigger className="text-xs">
+              How health is assessed
+            </AccordionTrigger>
+            <AccordionContent className="text-xs leading-5 pb-3">
+              {data.updated.slice(0, 10)} UTC · Failures take priority, followed by
+              review, unknown and pending. PRs are tracked separately.
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
         {actions.length > 0 && (
           <Button asChild size="sm" variant="outline">
             <RouteLink to="/actions/" search={{ q: p.n }}>

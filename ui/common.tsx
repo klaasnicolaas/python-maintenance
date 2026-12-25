@@ -46,10 +46,18 @@ export function Link({
 }: {
   href: string;
   children: ReactNode;
-  variant?: "outline" | "ghost";
+  variant?: "outline" | "ghost" | "link";
 }) {
   return (
-    <Button asChild variant={variant}>
+    <Button
+      asChild
+      variant={variant}
+      className={
+        variant === "link"
+          ? "h-auto min-h-10 sm:min-h-8 gap-1 py-1 has-[>svg]:px-0 text-xs sm:text-sm whitespace-normal"
+          : undefined
+      }
+    >
       <a href={href} target="_blank" rel="noopener noreferrer">
         {children}
         <ArrowUpRight />
@@ -96,7 +104,9 @@ export function Panel({
         <CardTitle>{title}</CardTitle>
         {action}
       </CardHeader>
-      <CardContent className="px-4 sm:px-5 min-w-0">{children}</CardContent>
+      {children != null && (
+        <CardContent className="px-4 sm:px-5 min-w-0">{children}</CardContent>
+      )}
     </Card>
   );
 }

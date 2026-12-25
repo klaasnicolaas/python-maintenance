@@ -76,6 +76,12 @@ test("package health links evidence and filtered actions", async ({
     "href",
     `${gh}/.github/issues/30`,
   );
+  const explanation = region.getByRole("button", { name: "How health is assessed" });
+  await explanation.press("Enter");
+  await expect(explanation).toHaveAttribute("aria-expanded", "true");
+  await expect(region.getByText(/Failures take priority/)).toBeVisible();
+  await explanation.press("Space");
+  await expect(explanation).toHaveAttribute("aria-expanded", "false");
   await region.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("health.png") });
   expect(await region.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

@@ -56,11 +56,12 @@ const columns: ColumnDef<Pack>[] = [
   {
     id: "cov",
     header: "Coverage",
+    meta: { numeric: true },
     accessorFn: (p) => p.cov ?? undefined,
     sortingFn: "basic",
     sortDescFirst: false,
     cell: ({ getValue }) => (
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-end gap-2">
         {getValue<number>() != null && (
           <Progress
             aria-label="Coverage"
@@ -68,13 +69,14 @@ const columns: ColumnDef<Pack>[] = [
             className="hidden xl:block w-14 h-1.5 bg-muted [&>div]:bg-(--heat)"
           />
         )}
-        {pct(getValue<number>())}
+        <span className="min-w-[7ch] text-right">{pct(getValue<number>())}</span>
       </div>
     ),
   },
   {
     id: "tests",
     header: "Tests",
+    meta: { numeric: true },
     accessorFn: (p) => p.tests ?? undefined,
     sortDescFirst: true,
     cell: ({ getValue }) => getValue<number>() ?? "—",
@@ -82,6 +84,7 @@ const columns: ColumnDef<Pack>[] = [
   {
     accessorKey: "stars",
     header: "Stars",
+    meta: { numeric: true },
     sortDescFirst: true,
     cell: ({ getValue }) => (
       <>
@@ -93,12 +96,14 @@ const columns: ColumnDef<Pack>[] = [
   {
     id: "deps",
     header: "Runtime",
+    meta: { numeric: true },
     accessorFn: (p) => p.deps.length,
     sortDescFirst: true,
   },
   {
     id: "prs",
     header: "PRs",
+    meta: { numeric: true },
     accessorFn: (p) => p.prs.length,
     sortDescFirst: true,
   },
