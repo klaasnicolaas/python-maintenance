@@ -25,6 +25,7 @@
   ]
  },
  "2026-12-25": {
+  "python": ">=3.13",
   "coverage": 100,
   "tests": 21,
   "ci": "SUCCESS",
