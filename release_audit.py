@@ -42,6 +42,10 @@ def wheel_files(wheel, data, name, version):
         return files, info
 
 
+def python_clauses(value):
+    return sorted(clause.strip().replace(" ", "") for clause in value.split(","))
+
+
 def inspect_release(p, tree):
     name = normalise(p["name"])
     version = p["pypi"]["version"]
@@ -80,7 +84,13 @@ def inspect_release(p, tree):
     baseline = info.get_all("Requires-Dist", [])
 
     def key(dep):
-        return re.sub(r"[()\s]", "", dep).replace('"', "'")
+        # Only strip legacy parentheses around version ranges, never marker groups.
+        requirement, _, marker = dep.partition(";")
+        if "@" in requirement:
+            return dep
+        requirement = re.sub(r"\s", "", requirement)
+        requirement = re.sub(r"\(([<>=!~].*)\)$", r"\1", requirement)
+        return requirement, marker.strip().replace('"', "'")
 
     before = {key(d): d for d in baseline}
     after = {key(d): d for d in target}
@@ -104,6 +114,26 @@ def inspect_release(p, tree):
     review = REVIEWS.get(p["n"])
     if review and review["fingerprint"] == fingerprint:
         audit.update(status=review["status"], reason=review["reason"])
+        return audit
+
+    diff = p["comparison"]
+    if (
+        diff["state"] == "ahead"
+        and not diff["partial"]
+        and diff.get("sourceFiles") == 0
+        and diff.get("buildUnchanged")
+        and not changed
+        and not audit["added"]
+        and not audit["removed"]
+        and {normalise(extra) for extra in info.get_all("Provides-Extra", [])}
+        == {normalise(extra) for extra in p["optional"]}
+        and audit["python"]
+        and python_clauses(audit["python"]) == python_clauses(p["py"])
+    ):
+        audit.update(
+            status="maintenance",
+            reason="Package files and runtime requirements unchanged.",
+        )
     return audit
 
 
