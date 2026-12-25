@@ -11,6 +11,7 @@ from functools import partial
 from pathlib import Path
 
 import dependency_analysis as analysis
+from discovery import discover
 from downstream import monitor
 from issue_triage import triage
 from publication import check_release
@@ -60,7 +61,7 @@ def inventory():
 
 def repositories(names):
     fields = """
-      id nameWithOwner visibility isArchived stargazerCount
+      id nameWithOwner visibility isFork isArchived stargazerCount
       latestRelease{tagName publishedAt tagCommit{oid}}
       issues(states:OPEN,first:100,orderBy:{field:UPDATED_AT,direction:DESC}){
         totalCount pageInfo{hasNextPage} nodes{
@@ -114,6 +115,7 @@ def repositories(names):
                 row["visibility"] != "PUBLIC"
                 or row["nameWithOwner"] != f"{OWNER}/{name}"
                 or row["isArchived"]
+                or row["isFork"]
             ):
                 raise ValueError(f"Check visibility or inventory for {name}")
             if row["pullRequests"]["pageInfo"]["hasNextPage"]:
@@ -480,7 +482,9 @@ def activity(pages, names):
 
 def build():
     CACHE.mkdir(exist_ok=True)
-    names = inventory()
+    ids = json.loads(Path("repository_ids.json").read_text())
+    names, review = discover(gh, OWNER, inventory(), ids)
+    print(f"{len(names)} reviewed packages, {len(review)} inventory changes")
     _, template = next(repositories([TEMPLATE]))
     versions = json.loads(template["versions"]["text"])["versions"]
     files = analysis.workflows(template)
@@ -504,7 +508,10 @@ def build():
         audit["body"].split("<!-- package-audit:v2 ")[1].split(" -->")[0]
     )
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        packs = list(pool.map(partial(package, pins=pins), repositories(names)))
+        entries = list(repositories(names))
+        if any(row["id"] != ids[name] for name, row in entries):
+            raise ValueError("Repository identity changed during collection")
+        packs = list(pool.map(partial(package, pins=pins), entries))
     enrich(packs, CACHE, OWNER)
     monitor(packs, gh)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
@@ -520,6 +527,7 @@ def build():
         p["findings"] = snapshot.get("python-" + p["n"], ["data unavailable"])
     target = template["defaultBranchRef"]["target"]
     data = dict(
+        inventoryReview=review,
         template=dict(
             prs=pull_requests(TEMPLATE, template),
             triage=triage(template["issues"]),

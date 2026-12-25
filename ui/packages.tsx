@@ -21,7 +21,7 @@ import { Button } from "./button";
 import { Empty, History, Panel, Row, Select, Stat, Tools, useDetail } from "./common";
 import { ColumnMenu, DataTable, useDataTable } from "./data-table";
 import { HealthBadge } from "./health";
-import { filterNames, hist, pct, useFleet } from "./model";
+import { filterNames, gh, hist, pct, useFleet } from "./model";
 import { Progress } from "./progress";
 
 const columns: ColumnDef<Pack>[] = [
@@ -104,7 +104,7 @@ const columns: ColumnDef<Pack>[] = [
   },
 ];
 export function Packages({ preview = false }: { preview?: boolean }) {
-  const { health, A, filtered, exportCsv } = useFleet();
+  const { data, health, A, filtered, exportCsv } = useFleet();
   const open = useDetail();
   const { state, update, q, search } = useFilters();
   const filter = state.filter ?? "all";
@@ -160,6 +160,28 @@ export function Packages({ preview = false }: { preview?: boolean }) {
         </Tools>
       }
     >
+      {data.inventoryReview?.length ? (
+        <section aria-label="Inventory review" className="mb-4 border-b pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Inventory review</h2>
+            <Button asChild size="sm" variant="outline">
+              <a href={`${gh}/.github/blob/main/scripts/packages.txt`}>Reviewed list</a>
+            </Button>
+          </div>
+          {data.inventoryReview.map(({ name, repo, status }) => (
+            <Row
+              key={name}
+              title={name}
+              sub={repo && repo !== name ? repo : undefined}
+              href={
+                repo ? `${gh}/${repo}` : `${gh}/.github/blob/main/scripts/packages.txt`
+              }
+            >
+              <Badge variant="secondary">{status}</Badge>
+            </Row>
+          ))}
+        </section>
+      ) : null}
       {!items.length ? (
         <Empty
           reset={() => {
