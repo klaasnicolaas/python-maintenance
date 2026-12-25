@@ -17,11 +17,11 @@ type Signal = {
   action: string;
 };
 
-const auditLimit = 14;
+export const auditLimit = 14;
 const activityLimit = 90;
 
 // Compare UTC calendar dates, since commit dates have day precision.
-function age(updated: string, value: string) {
+export function age(updated: string, value: string) {
   const end = Date.parse(updated);
   const start = Date.parse(value);
   if (!Number.isFinite(end) || !Number.isFinite(start) || start > end) return null;

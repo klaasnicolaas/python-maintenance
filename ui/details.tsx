@@ -1,6 +1,7 @@
 import { Link as RouteLink, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
+import { sourceWarnings, timestamp } from "../src/freshness";
 import type { Pack } from "../src/schema";
 import {
   Accordion,
@@ -308,15 +309,17 @@ function Content({ type, item: x }: Detail) {
     <>
       <dl className="divide-y">
         {[
+          ...sourceWarnings(data, Date.now()).map((w) => ["Check", w]),
           ["Updated", `${checkedAt} · Amsterdam`],
-          ["Refresh", "4× daily"],
+          ["Refresh checks", "4× daily"],
           ["Inventory", `${A.length} Python packages + template`],
-          ["Weekly audit", dt(data.auditDate)],
+          ["Weekly audit", timestamp(data.auditDate)],
+          ["Epic activity", timestamp(data.epicUpdated)],
           ["Coverage", `${measured.length}/${A.length} measured`],
           ["Downloads", "PyPI Stats · Daily"],
           ["Unavailable", "—"],
         ].map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 py-2">
+          <div key={label + value} className="flex justify-between gap-3 py-2">
             <dt className="text-muted-foreground">{label}</dt>
             <dd className="font-medium text-right">{value}</dd>
           </div>
@@ -326,7 +329,7 @@ function Content({ type, item: x }: Detail) {
         {[
           [
             "Refresh & audit",
-            "A failed refresh keeps the last snapshot. The audit can predate recent PRs.",
+            "Times are in Amsterdam. Unchanged checks can skip a build. A failed refresh keeps the last snapshot. Epic edits do not renew the weekly audit.",
           ],
           [
             "Tests & coverage",

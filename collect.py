@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import json
+import os
 import re
 import subprocess
 import time
@@ -15,6 +16,7 @@ from discovery import discover
 from downstream import monitor
 from issue_triage import triage
 from publication import check_release
+from refresh import audit_time, fingerprint
 from registry import enrich
 from release_audit import audit_package
 
@@ -482,6 +484,7 @@ def activity(pages, names):
 
 def build():
     CACHE.mkdir(exist_ok=True)
+    refresh_key = fingerprint()
     ids = json.loads(Path("repository_ids.json").read_text())
     names, review = discover(gh, OWNER, inventory(), ids)
     print(f"{len(names)} reviewed packages, {len(review)} inventory changes")
@@ -503,6 +506,7 @@ def build():
         )
     )
     epics = activity(pages, names)
+    epic_ids = {e["id"] for e in epics}
     audit = next(r for page in pages for r in page if r["number"] == 30)
     snapshot = json.loads(
         audit["body"].split("<!-- package-audit:v2 ")[1].split(" -->")[0]
@@ -541,7 +545,18 @@ def build():
         baseline=baseline,
         pins=analysis.grouped(pins, packs),
         codecov=codecov,
-        auditDate=audit["updated_at"],
+        revision=os.getenv("GITHUB_SHA"),
+        refreshKey=refresh_key,
+        auditDate=audit_time(audit["body"], gh),
+        epicUpdated=max(
+            (
+                x["updated_at"]
+                for page in pages
+                for x in page
+                if x["number"] in epic_ids
+            ),
+            default="",
+        ),
         templateFindings=snapshot.get(TEMPLATE, ["data unavailable"]),
         updated=datetime.now(timezone.utc).isoformat(),
     )

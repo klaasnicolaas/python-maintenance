@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
+import { sourceWarnings } from "../src/freshness";
 import { type Search, useFilters } from "../src/search";
 import { Badge } from "./badge";
 import { Button } from "./button";
@@ -350,7 +351,13 @@ function detailParams(detail?: Detail): Search {
   };
 }
 export function App() {
-  const { A, E, deps, healthy, checkedAt } = useFleet();
+  const { A, E, deps, healthy, checkedAt, data } = useFleet();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const warnings = sourceWarnings(data, now);
   const topLink = useRef<HTMLAnchorElement>(null);
   const route = useRouterState({ select: (s) => s.matches.at(-1)?.routeId });
   const view = views.find((v) => paths[v] === `${route}/`) ?? "overview";
@@ -471,14 +478,27 @@ export function App() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 md:gap-3 flex-wrap">
             <h1>{nav[view][0]}</h1>
-            {view === "overview" && (
-              <Badge
-                variant="secondary"
-                className={`health ${healthy ? "success" : "warning"}`}
+            {warnings.length ? (
+              <button
+                type="button"
+                onClick={() => open("info")}
+                className="cursor-pointer"
               >
-                <span className="size-1.5 rounded-full bg-current" />
-                {healthy ? "All clear" : "Needs attention"}
-              </Badge>
+                <Badge variant="secondary" className="health warning">
+                  {warnings[0]}
+                  {warnings.length > 1 ? ` +${warnings.length - 1}` : ""}
+                </Badge>
+              </button>
+            ) : (
+              view === "overview" && (
+                <Badge
+                  variant="secondary"
+                  className={`health ${healthy ? "success" : "warning"}`}
+                >
+                  <span className="size-1.5 rounded-full bg-current" />
+                  {healthy ? "All clear" : "Needs attention"}
+                </Badge>
+              )
             )}
           </div>
           <Button
