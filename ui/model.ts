@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { buildQueue } from "../src/actions";
+import { timestamp } from "../src/freshness";
 import { assess, healthLabels } from "../src/health";
 import { type Commit, type Pack, type Snapshot, snapshot } from "../src/schema";
 
@@ -103,14 +104,7 @@ function makeModel(data: Snapshot) {
         (item.category === "issue" || item.category === "downstream") &&
         item.priority === "watch",
     ) && A.every((p) => health[p.n].state === "healthy");
-  const checkedAt = new Date(data.updated).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Amsterdam",
-  });
+  const checkedAt = timestamp(data.updated);
   const sameCodecov = A.filter(
     (p) => data.codecov && p.codecov?.[0] === data.codecov[0],
   ).length;

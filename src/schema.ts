@@ -166,6 +166,7 @@ const epic = z.object({
 export const snapshot = z.object({
   updated: str,
   auditDate: str,
+  epicUpdated: str.optional(),
   pins: z
     .array(
       z.object({

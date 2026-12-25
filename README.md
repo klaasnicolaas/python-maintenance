@@ -2,7 +2,7 @@
 
 [Open the dashboard](https://klaasnicolaas.github.io/python-maintenance/) for Python package checks, releases, dependencies, open pull requests and maintenance epics.
 
-GitHub Actions refreshes the site on pushes to main and at 02:17, 08:17, 14:17 and 20:17 UTC. Use [Run workflow](https://github.com/klaasnicolaas/python-maintenance/actions/workflows/pages.yaml) on main for an extra refresh. Pull requests build without deploying. Failed builds leave the published site in place.
+GitHub Actions refreshes the site on pushes to main and checks for changes at 02:17, 08:17, 14:17 and 20:17 UTC. Use [Run workflow](https://github.com/klaasnicolaas/python-maintenance/actions/workflows/pages.yaml) on main for an extra refresh. Pull requests build without deploying. Failed builds leave the published site in place.
 
 ## Sources
 
@@ -12,6 +12,14 @@ GitHub Actions refreshes the site on pushes to main and at 02:17, 08:17, 14:17 a
 - Owner-authored maintenance issues with an epic marker in the public .github repository supply open and completed epics.
 
 Only the web assets and generated data.json are deployed. The browser needs no credentials. Raw logs and private project fields are excluded.
+
+## Refresh decisions
+
+Scheduled checks read the published snapshot and make at most one GitHub GraphQL request for up to 40 reviewed repositories, the template and .github. The probe compares repository identities, pushes, default branch checks, latest releases and recent issue and pull request activity. It only skips an unchanged, complete snapshot from the same dashboard revision and UTC day, less than ten hours old. A skip leaves the publication time, incident state and history untouched.
+
+The first check each UTC day, missing evidence, a failed probe or a new revision forces a full build. On a quiet day the four checks normally produce two builds. New repositories, external registry changes and individual review or CI details can wait for that fallback. Failed builds retain the previous site. Data sources flags a refresh overdue after 14 hours, allowing two hours beyond the usual twelve-hour interval.
+
+Weekly audit time comes from the successful scheduled or manual workflow run linked as Last audit in issue #30. Missing or unverified run information leaves the time unavailable. Epic activity uses the latest eligible epic edit independently. Editing progress never resets audit age.
 
 ## Inventory review
 

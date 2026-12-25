@@ -14,7 +14,31 @@ concurrency:
   group: pages-${{ github.ref }}
 
 jobs:
+  refresh:
+    name: Check refresh signals
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      reason: ${{ steps.probe.outputs.reason }}
+    steps:
+      - if: github.event_name == 'schedule'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reason="forced"
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            reason=$(python3 refresh.py) || reason="probe failed"
+          fi
+          echo "Refresh decision: $reason"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: refresh
+    if: needs.refresh.outputs.reason != 'unchanged'
     name: Build dashboard
     outputs:
       archive: ${{ steps.metrics.outputs.commit }}
@@ -149,8 +173,8 @@ jobs:
 
   report:
     name: Report refresh failures and recovery
-    needs: [build, deploy]
-    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [refresh, build, deploy]
+    if: always() && !cancelled() && needs.refresh.outputs.reason != 'unchanged' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
