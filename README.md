@@ -18,6 +18,7 @@ Only the web assets and generated data.json are deployed. The browser needs no c
 Use Node.js 24, Python 3.14 or newer and an authenticated GitHub CLI with read access to public repositories.
 
 ```sh
+python3 -m pip install -r requirements-dev.txt
 python3 -m unittest
 python3 collect.py
 git clone --depth 1 --branch metrics https://github.com/klaasnicolaas/python-maintenance.git archive
@@ -116,3 +117,14 @@ Unpublished GitHub releases stay private. To view draft counts, run `python3 dra
 Each public repository has one JSON file keyed by its stable GitHub node ID. Refreshes replace the current day. Days without a snapshot and missing measurements remain gaps. A zero is an observed value. CI reflects the latest default branch commit at collection time, so intraday failures can disappear after recovery. Requirement comparisons use successive recorded snapshots and include development and optional groups, including version changes with the same total count.
 
 Pages and the tip of the `metrics` branch retain up to 365 calendar days for the current inventory. Older public records remain in Git commit history. The archive job runs only on main after validation, commits changed files only, and refuses to replace a newer archive. PRs only read the archive. A new installation needs an empty orphan `metrics` branch before its first build.
+
+## Downstream adoption
+
+The Downstream filter in Action Center compares verified PyPI versions with the default branches of reviewed public repositories in [downstream.py](downstream.py). Package details include adopted consumers. This measures repository adoption, not installed software.
+
+- **Unsupported** means a declaration excludes this release. It does not prove a runtime incompatibility.
+- **Outdated** means the requirement permits the release but the lockfile still resolves an older version.
+- **Unknown** means evidence is missing, ambiguous or inconsistent.
+- **Adopted** requires a matching exact pin or resolved version and agreement across mapped files. The action disappears on refresh.
+
+For Home Assistant Core, PR discovery searches package and integration names in open PR titles (up to 20 per term). Other consumers use up to 50 open PRs. PyFleet checks added dependency lines in the first 100 changed files before linking a PR. Large diffs or differently titled Core PRs can be missed. Always check upstream before proposing an update. PyFleet never edits consumer repositories.

@@ -98,8 +98,11 @@ function makeModel(data: Snapshot) {
   const health = Object.fromEntries(A.map((p) => [p.n, assess(p, data, gh)]));
   const queue = buildQueue(data, gh);
   const healthy =
-    queue.every((item) => item.category === "issue" && item.priority === "watch") &&
-    A.every((p) => health[p.n].state === "healthy");
+    queue.every(
+      (item) =>
+        (item.category === "issue" || item.category === "downstream") &&
+        item.priority === "watch",
+    ) && A.every((p) => health[p.n].state === "healthy");
   const checkedAt = new Date(data.updated).toLocaleString("en-GB", {
     day: "numeric",
     month: "short",

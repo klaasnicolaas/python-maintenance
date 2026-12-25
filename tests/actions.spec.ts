@@ -6,6 +6,7 @@ test("group PR blockers and keep the action URL shareable", async ({ page, reque
   const d = snapshot.parse(await (await request.get("data.json")).json());
   const p = d.packs[0];
   d.packs = [p];
+  p.consumers = undefined;
   p.triage = undefined;
   d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
   d.templateFindings = [];
@@ -65,6 +66,7 @@ test("distinguish missing measurements, failed CI, low coverage and incomplete P
   const d = snapshot.parse(await (await request.get("data.json")).json());
   const p = d.packs[0];
   d.packs = [p];
+  p.consumers = undefined;
   p.triage = undefined;
   d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
   d.templateFindings = [];
@@ -90,6 +92,7 @@ test("expired approvals preserve workflow links and separate real failures", asy
   const d = snapshot.parse(await (await request.get("data.json")).json());
   const p = d.packs[0];
   d.packs = [p];
+  p.consumers = undefined;
   p.triage = undefined;
   const signals = {
     draft: false,
@@ -129,6 +132,7 @@ test("filter public issues and preserve links across refresh", async ({
   const d = snapshot.parse(await (await request.get("data.json")).json());
   const p = d.packs[0];
   d.packs = [p];
+  p.consumers = undefined;
   p.triage = {
     items: [
       { num: 42, title: "Meter timeout", kind: "bug" },
@@ -170,4 +174,40 @@ test("filter public issues and preserve links across refresh", async ({
   await page.getByRole("searchbox").fill("#44");
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(page.getByRole("article")).toContainText("Feature request");
+});
+
+test("downstream updates follow the PR until adoption", async ({ page, request }) => {
+  const d = snapshot.parse(await (await request.get("data.json")).json());
+  const p = d.packs[0];
+  d.packs = [p];
+  const consumer = {
+    repo: "example/consumer",
+    path: "pyproject.toml",
+    state: "Unsupported" as const,
+    version: "1.0",
+    requires: "==1.0",
+    prs: [{ num: 42, status: ["Review required"] }],
+  };
+  p.consumers = [consumer];
+  await page.route("**/data.json", (route) => route.fulfill({ json: d }));
+  await page.goto("actions/?category=downstream");
+  const card = page.locator("article");
+  await expect(card).toContainText("Review required");
+  await expect(card).toContainText("Monitor");
+  await expect(card.getByRole("link")).toHaveAttribute(
+    "href",
+    "https://github.com/example/consumer/pull/42",
+  );
+  consumer.prs[0].status = ["Failed checks"];
+  await page.reload();
+  await expect(card).toContainText("Needs attention");
+  consumer.prs = [];
+  await page.reload();
+  await expect(card.getByRole("link")).toHaveAttribute(
+    "href",
+    "https://github.com/example/consumer/blob/HEAD/pyproject.toml",
+  );
+  p.consumers[0].state = "Adopted";
+  await page.reload();
+  await expect(card).toHaveCount(0);
 });

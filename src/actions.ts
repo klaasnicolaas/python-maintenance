@@ -3,6 +3,7 @@ export const priorities = { fix: "Needs attention", review: "Review", watch: "Mo
 export const categories = {
   pr: "Pull requests",
   issue: "Issues",
+  downstream: "Downstream",
   ci: "CI",
   coverage: "Coverage",
   audit: "Audit",
@@ -208,6 +209,40 @@ export function buildQueue(data: Snapshot, gh: string) {
       });
   }
   for (const p of data.packs) {
+    for (const c of p.consumers ?? []) {
+      if (c.state === "Adopted") continue;
+      const latest = p.pypi?.status === "verified" ? p.pypi.version : "?";
+      const root = `https://github.com/${c.repo}`;
+      for (const pr of c.prs.length ? c.prs : [undefined]) {
+        const blocked = pr?.status.some(
+          (s) => s === "Failed checks" || s === "Changes requested",
+        );
+        items.push({
+          scope: `${p.n} · ${c.repo}${pr ? ` #${pr.num}` : ""}`,
+          title: `${c.version ?? "?"} → ${latest}`,
+          category: "downstream",
+          priority: blocked ? "fix" : pr ? "watch" : "review",
+          reason: [
+            c.state,
+            c.requires,
+            ...(pr?.status ?? []),
+            c.partial ? "PR lookup incomplete" : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          next: blocked
+            ? "Check the failing jobs or requested changes."
+            : pr
+              ? "Follow the existing update until it lands."
+              : c.state === "Unknown"
+                ? "Verify the published version and consumer files."
+                : c.state === "Outdated"
+                  ? "Check for an existing update and refresh the lockfile."
+                  : "Check for an existing update and review compatibility before changing the requirement.",
+          href: pr ? `${root}/pull/${pr.num}` : `${root}/blob/HEAD/${c.path}`,
+        });
+      }
+    }
     const base = `${gh}/python-${p.n}`;
     const [sha, , status] = p.history[0];
     add(p.n, base, sha, status, p.prs, p.findings, p.triage);
