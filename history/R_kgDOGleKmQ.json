@@ -23,5 +23,30 @@
    "runtime: mashumaro>=3.12,<4.0.0",
    "runtime: yarl>=1.9.3"
   ]
+ },
+ "2026-12-25": {
+  "coverage": 100,
+  "tests": 16,
+  "ci": "SUCCESS",
+  "stars": 6,
+  "dependencies": [
+   "dev: aresponses==3.1.0",
+   "dev: codespell==2.4.3",
+   "dev: covdefaults==2.3.0",
+   "dev: coverage[toml]==7.18.0",
+   "dev: pre-commit-hooks==6.0.0",
+   "dev: prek==0.6.2",
+   "dev: pytest-asyncio==1.5.0",
+   "dev: pytest-cov==7.1.0",
+   "dev: pytest==9.2.0",
+   "dev: ruff==0.17.8",
+   "dev: syrupy==7.0.4",
+   "dev: ty==1.5.0",
+   "dev: yamllint==1.38.0",
+   "dev: zizmor==1.33.1",
+   "runtime: aiohttp>=3.10.5",
+   "runtime: mashumaro>=3.12,<4.0.0",
+   "runtime: yarl>=1.9.3"
+  ]
  }
 }
