@@ -13,6 +13,14 @@ GitHub Actions refreshes the site on pushes to main and at 02:17, 08:17, 14:17 a
 
 Only the web assets and generated data.json are deployed. The browser needs no credentials. Raw logs and private project fields are excluded.
 
+## Inventory review
+
+Each refresh compares the public list with [reviewed GitHub node IDs](repository_ids.json) and the owner's public repositories. Overview and Packages show **Inventory review** only when a decision is needed. A candidate must be an active, non-fork, non-template repository named `python-<normalized distribution name>` with a root `pyproject.toml`, a project name and a build backend. Discovery never runs candidate code or changes the list.
+
+Review the repository, its package metadata and compatibility with the collector before adding its name to `scripts/packages.txt` in .github and pinning its ID here. Retrieve the ID with `gh repo view klaasnicolaas/python-example --json id --jq .id`. For a rename, keep the same ID and update both names. A replacement needs a fresh review. Remove retired entries from both files.
+
+Unverified, missing, replaced, renamed, archived or invalid entries stay outside collection. Missing entries show only the previously listed name. An incomplete listing stops the refresh to avoid false removals.
+
 ## Local preview
 
 Use Node.js 24, Python 3.14 or newer and an authenticated GitHub CLI with read access to public repositories.

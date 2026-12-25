@@ -189,6 +189,23 @@ export const snapshot = z.object({
   codecov: pin,
   templateFindings: strings,
   template: z.object({ prs: pulls, sha: str, checks: str, triage }).optional(),
+  inventoryReview: z
+    .array(
+      z.object({
+        name: str,
+        repo: str.regex(/^[a-zA-Z0-9._-]+$/).optional(),
+        status: z.enum([
+          "Unverified",
+          "Missing",
+          "Replaced",
+          "Archived",
+          "Renamed",
+          "Metadata",
+          "Candidate",
+        ]),
+      }),
+    )
+    .optional(),
   packs: pack.array().min(1),
   epics: epic.array(),
 });
