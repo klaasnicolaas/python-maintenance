@@ -231,7 +231,44 @@ def release_pr(pull):
     )
 
 
-def compare_release(name, release, head):
+def build_settings(metadata):
+    """Inputs that can change installed files outside the source tree."""
+    project = metadata["project"]
+    tools = metadata.get("tool", {})
+    return (
+        metadata["build-system"],
+        {
+            key: project.get(key)
+            for key in (
+                "name",
+                "version",
+                "dynamic",
+                "scripts",
+                "gui-scripts",
+                "entry-points",
+                "license-files",
+                "import-names",
+                "import-namespaces",
+            )
+        },
+        tools.get("uv", {}).get("build-backend"),
+        {k: tools.get(k) for k in ("setuptools", "hatch", "poetry", "flit", "pdm")},
+    )
+
+
+def unchanged_build(name, base, paths, metadata):
+    if paths & {"setup.py", "setup.cfg", "MANIFEST.in", "hatch_build.py", "uv.toml"}:
+        return False
+    if "pyproject.toml" not in paths:
+        return True
+    try:
+        original = tomllib.loads(public_file(name, f"pyproject.toml?ref={base}"))
+        return build_settings(original) == build_settings(metadata)
+    except (RuntimeError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
+def compare_release(name, release, head, metadata=None):
     """Use immutable commits, independent of the history preview and release dates."""
     base = (release.get("tagCommit") or {}).get("oid")
     result = dict(
@@ -265,6 +302,18 @@ def compare_release(name, release, head):
             or f.get("previous_filename", "").startswith("src/")
             for f in files
         )
+        if (
+            not result["partial"]
+            and result["sourceFiles"] == 0
+            and result["state"] == "ahead"
+        ):
+            paths = {
+                f[key]
+                for f in files
+                for key in ("filename", "previous_filename")
+                if key in f
+            }
+            result["buildUnchanged"] = unchanged_build(name, base, paths, metadata)
     if diff["ahead_by"] and len(diff["commits"]) == diff["ahead_by"]:
         result["commits"] = [
             [c["sha"], c["commit"]["message"].split("\n", 1)[0][:105]]
@@ -332,7 +381,7 @@ def package(entry):
         desc=project.get("description", ""),
         stars=row["stargazerCount"],
         issues=row["issues"]["totalCount"],
-        comparison=compare_release(name, release, head["oid"]),
+        comparison=compare_release(name, release, head["oid"], metadata),
         drafter=drafter(name, head),
         release=release.get("tagName", ""),
         date=(release.get("publishedAt") or "")[:10],
