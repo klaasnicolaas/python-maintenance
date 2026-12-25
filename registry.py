@@ -82,6 +82,8 @@ def enrich(packs, cache, owner):
     deadline = time.monotonic() + 50
     for p in packs:
         p["pypi"] = {"status": "unavailable"}
+        p.pop("_files", None)
+        p.pop("_yanked", None)
     # Fetch all metadata first so a statistics outage cannot hide releases.
     for service in (PYPI, STATS):
         if service == STATS and os.getenv("GITHUB_EVENT_NAME") == "pull_request":
@@ -118,7 +120,9 @@ def enrich(packs, cache, owner):
                     repo = f"https://github.com/{owner}/python-{p['n']}"
                     record.update(metadata(result, name, repo))
                     if record["status"] == "verified":
-                        p["_files"] = artifacts(result, name, p.get("release"))
+                        p["_files"], p["_yanked"] = artifacts(
+                            result, name, p.get("release")
+                        )
                 else:
                     counts = downloads(result, name, today)
                     record["downloads"] = counts

@@ -13,6 +13,13 @@ import { useFleet } from "./model";
 type Entry = ReturnType<typeof distribution>;
 const filters = {
   all: "All distributions",
+  review: "Needs review",
+  expected: "Expected changes",
+  pending: "Publishing",
+  absent: "Missing releases",
+  mismatch: "Metadata differences",
+  yanked: "Yanked",
+  unknown: "Unknown results",
   version: "Version differs",
   python: "Python differs",
   missing: "Missing metadata",
@@ -83,8 +90,8 @@ export function PyPI() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           ["Verified", `${rows.filter((r) => r.info).length} / ${A.length}`],
-          ["Version differences", rows.filter((r) => r.flags.version).length],
-          ["Python differences", rows.filter((r) => r.flags.python).length],
+          ["Needs review", rows.filter((r) => r.flags.review).length],
+          ["Expected changes", rows.filter((r) => r.flags.expected).length],
           [
             "Last month",
             measured.length ? count(measured.reduce((a, b) => a + b, 0)) : "—",

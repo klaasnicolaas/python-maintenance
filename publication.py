@@ -14,10 +14,14 @@ GRACE = timedelta(hours=1)
 
 
 def artifacts(result, name, tag):
-    """Match distribution and version, ignoring withdrawn or malformed uploads."""
-    if not tag or not isinstance(result.get("releases"), dict):
-        return None
+    """Return active file types and whether the tagged version was withdrawn."""
+    if not tag:
+        return None, False
     target = Version(tag)
+    info = result.get("info", {})
+    withdrawn = info.get("yanked") is True and Version(info["version"]) == target
+    if not isinstance(result.get("releases"), dict):
+        return None, withdrawn
     found = set()
     for version, files in result["releases"].items():
         try:
@@ -33,21 +37,26 @@ def artifacts(result, name, tag):
                     "sdist": parse_sdist_filename,
                 }[kind]
                 dist, v = parse(file["filename"])[:2]
-                if not file.get("yanked") and dist == name and v == target:
+                if dist != name or v != target:
+                    continue
+                if file.get("yanked"):
+                    withdrawn = True
+                else:
                     found.add("wheel" if kind == "bdist_wheel" else "sdist")
             except (KeyError, ValueError, TypeError):
                 continue
-    return sorted(found)
+    return sorted(found), withdrawn and not found
 
 
 def publication(pack, gh, owner, now):
     base = pack["comparison"]["base"]
     tag = pack["release"]
     files = pack.pop("_files", None)
+    yanked = pack.pop("_yanked", False)
     published = pack.pop("_published", None)
     if not tag:
         return None
-    result = {"files": files, "state": "Unknown"}
+    result = {"files": files, "state": "Yanked" if yanked else "Unknown"}
     if not base:
         return result
     try:
@@ -66,6 +75,9 @@ def publication(pack, gh, owner, now):
         run = max(matches, key=lambda r: (r["created_at"], r["id"]), default=None)
         if run:
             result["run"] = run["id"]
+        if yanked:
+            return result
+        if run:
             if run["status"] != "completed":
                 return dict(result, state="Running" if recent else "Delayed")
             if run["conclusion"] != "success":

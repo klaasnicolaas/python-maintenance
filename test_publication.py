@@ -76,9 +76,19 @@ class PublicationTests(unittest.TestCase):
             dict(packagetype="sdist", filename="other-2.0.0.tar.gz"),
         ]
         result = {"releases": {"2.0.0": files}}
-        self.assertEqual(artifacts(result, "my-pkg", "v2.0.0"), ["wheel"])
+        self.assertEqual(artifacts(result, "my-pkg", "v2.0.0"), (["wheel"], False))
+        self.assertEqual(
+            artifacts({"info": {"version": "2.0", "yanked": True}}, "my-pkg", "v2.0.0"),
+            (None, True),
+        )
+        files[0]["yanked"] = True
+        self.assertEqual(artifacts(result, "my-pkg", "v2.0.0"), ([], True))
+        self.assertEqual(self.check(_files=[], _yanked=True)["state"], "Yanked")
+        files[0]["yanked"] = False
         files[1]["yanked"] = False
-        self.assertEqual(artifacts(result, "my-pkg", "v2.0.0"), ["sdist", "wheel"])
+        self.assertEqual(
+            artifacts(result, "my-pkg", "v2.0.0"), (["sdist", "wheel"], False)
+        )
 
     def test_validation_expires(self):
         item = dict(commit="abc", version="2.0.0", scope="Consumer", state="Failed")

@@ -1,3 +1,4 @@
+import { distribution } from "./pypi";
 import type { Pack, Snapshot } from "./schema";
 export const priorities = { fix: "Needs attention", review: "Review", watch: "Monitor" };
 export const categories = {
@@ -210,9 +211,15 @@ export function buildQueue(data: Snapshot, gh: string) {
       });
   }
   for (const p of data.packs) {
+    const registry = distribution(p);
     for (const c of p.consumers ?? []) {
-      if (c.state === "Adopted") continue;
-      const latest = p.pypi?.status === "verified" ? p.pypi.version : "?";
+      if (
+        c.state === "Adopted" ||
+        !registry.info ||
+        (registry.flags.yanked && !registry.flags.version)
+      )
+        continue;
+      const latest = registry.info.version;
       const root = `https://github.com/${c.repo}`;
       for (const pr of c.prs.length ? c.prs : [undefined]) {
         const blocked = pr?.status.some(
@@ -246,23 +253,28 @@ export function buildQueue(data: Snapshot, gh: string) {
     }
     const base = `${gh}/python-${p.n}`;
     const pub = p.publication;
-    if (
-      pub &&
-      ["Run failed", "Missing artifacts", "Delayed", "Version mismatch"].includes(
-        pub.state,
-      )
-    ) {
+    if (registry.flags.review) {
+      const metadata = registry.kind === "mismatch" && pub?.state !== "Version mismatch";
       items.push({
         scope: p.n,
         category: "publication",
-        title: `Publication · ${p.release}`,
-        reason: pub.state,
+        title: p.release ? `Publication · ${p.release}` : "Publication",
+        reason: registry.label,
         priority:
-          pub.state === "Run failed" || pub.state === "Missing artifacts"
+          pub?.state === "Run failed" || pub?.state === "Missing artifacts"
             ? "fix"
             : "review",
-        href: pub.run ? `${base}/actions/runs/${pub.run}` : `${base}/releases`,
-        next: "Compare the tag and release workflow with the files already on PyPI before retrying.",
+        href:
+          metadata || registry.flags.yanked
+            ? `https://pypi.org/project/${encodeURIComponent(p.name)}/`
+            : pub?.run
+              ? `${base}/actions/runs/${pub.run}`
+              : `${base}/releases`,
+        next: registry.flags.yanked
+          ? "Check the withdrawal reason before planning a replacement."
+          : metadata
+            ? "Compare published metadata with the wheel and the default branch."
+            : "Compare the tag and release workflow with the files already on PyPI before retrying.",
       });
     }
     const [sha, , status] = p.history[0];

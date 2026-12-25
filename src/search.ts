@@ -7,7 +7,20 @@ export const params = z.object({
   sort: text,
   project: text,
   registry: z
-    .enum(["all", "version", "python", "missing", "stats"])
+    .enum([
+      "all",
+      "review",
+      "expected",
+      "pending",
+      "absent",
+      "mismatch",
+      "unknown",
+      "yanked",
+      "version",
+      "python",
+      "missing",
+      "stats",
+    ])
     .optional()
     .catch(undefined),
   release: z

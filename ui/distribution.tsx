@@ -9,13 +9,13 @@ export function Comparison({ row }: { row: ReturnType<typeof distribution> }) {
     <Badge
       variant="secondary"
       className={
-        row.flags.version
+        row.flags.review
           ? "warning"
-          : row.flags.python
-            ? "info"
-            : row.flags.missing
+          : row.kind === "match"
+            ? "success"
+            : row.flags.unknown
               ? ""
-              : "success"
+              : "info"
       }
     >
       {row.label}
@@ -36,6 +36,7 @@ export function Distribution({ p }: { p: Pack }) {
         <h2>PyPI · {p.name}</h2>
         <Comparison row={row} />
       </div>
+      {row.reason && <p className="text-xs text-muted-foreground">{row.reason}</p>}
       {info ? (
         <>
           <dl className="grid grid-cols-2 gap-3 text-xs">
@@ -76,11 +77,13 @@ export function Distribution({ p }: { p: Pack }) {
         </>
       ) : (
         <p className="text-muted-foreground">
-          {p.pypi?.status === "unverified"
-            ? "The distribution name or repository link could not be verified."
-            : p.pypi?.status === "not_found"
-              ? "Distribution not found. Check whether it was renamed."
-              : "Published metadata is unavailable."}
+          {row.flags.pending
+            ? "Awaiting published metadata."
+            : p.pypi?.status === "unverified"
+              ? "The distribution name or repository link could not be verified."
+              : p.pypi?.status === "not_found"
+                ? "Distribution not found. Check whether it was renamed."
+                : "Published metadata is unavailable."}
         </p>
       )}
     </section>
