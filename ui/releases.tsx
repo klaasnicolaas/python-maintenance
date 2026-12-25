@@ -3,12 +3,10 @@ import {
   CircleCheck,
   CircleX,
   GitCommitHorizontal,
-  LockKeyhole,
   ScanSearch,
   Wrench,
 } from "lucide-react";
-import { useState } from "react";
-import { classify, filters, guidance, type Report, reportSchema } from "../src/releases";
+import { classify, filters, guidance } from "../src/releases";
 import { type Search, useFilters } from "../src/search";
 import {
   Accordion,
@@ -19,11 +17,10 @@ import {
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Empty, Link, Panel, resultCount, Select, Stat, Tools } from "./common";
-import { Input } from "./input";
 import { dt, fmt, repo, useFleet } from "./model";
 
 function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
-  const { p, pulls, local } = row;
+  const { p, pulls } = row;
   const url = repo(p);
   const diff = p.comparison;
   const pub = p.publication;
@@ -164,7 +161,6 @@ function ReleaseDetails({ row }: { row: ReturnType<typeof classify> }) {
           {pr.signals?.draft ? "Draft" : "Open"} release PR #{pr.num} · {pr.title}
         </a>
       ))}
-      {local === 0 && <p className="text-muted-foreground">Local drafts · {local}</p>}
     </div>
   );
 }
@@ -178,9 +174,7 @@ const cards = [
 export function Releases() {
   const { A } = useFleet();
   const { state, update, q, search } = useFilters();
-  const [report, setReport] = useState<Report>();
-  const [error, setError] = useState(false);
-  const rows = A.map((p) => classify(p, report)).sort(
+  const rows = A.map(classify).sort(
     (a, b) => a.priority - b.priority || a.p.n.localeCompare(b.p.n),
   );
   const selected = state.release ?? "all";
@@ -231,9 +225,7 @@ export function Releases() {
           </Tools>
         }
       >
-        {selected === "local" && !report ? (
-          <p className="py-4">Load a report below to view local drafts.</p>
-        ) : !visible.length ? (
+        {!visible.length ? (
           <Empty reset={reset} />
         ) : (
           <Accordion
@@ -285,17 +277,7 @@ export function Releases() {
                         </Badge>
                         {flags.pr && <Badge variant="outline">Release PR</Badge>}
                         {flags.draft && <Badge variant="outline">Draft PR</Badge>}
-                        {flags.local && (
-                          <Badge variant="outline">
-                            {row.local} local draft{row.local === 1 ? "" : "s"}
-                          </Badge>
-                        )}
                       </span>
-                      {row.warnings && (
-                        <span className="col-span-full text-xs font-medium">
-                          {row.warnings}
-                        </span>
-                      )}
                       {row.reason && (
                         <span className="col-span-2 text-xs text-muted-foreground font-normal sm:hidden">
                           {row.reason}
@@ -310,67 +292,6 @@ export function Releases() {
               );
             })}
           </Accordion>
-        )}
-      </Panel>
-      <Panel
-        title="Private release drafts"
-        action={<LockKeyhole className="size-4 text-muted-foreground" />}
-      >
-        <Accordion type="single" collapsible className="max-w-xl">
-          <AccordionItem value="report">
-            <AccordionTrigger>Generate a local report</AccordionTrigger>
-            <AccordionContent className="text-muted-foreground">
-              <p>
-                Run from PyFleet with GitHub CLI access. The report stays in this tab.
-              </p>
-              <code className="block wrap-anywhere bg-muted p-2 mt-2 rounded-md">
-                python3 drafts.py &gt; ~/pyfleet-drafts.json
-              </code>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-        {report ? (
-          <div className="flex gap-2 flex-wrap items-center mt-3">
-            <span>
-              Report from {dt(report.generated)} ·{" "}
-              {rows.filter((r) => r.flags.local).length} packages with drafts ·{" "}
-              {rows.filter((r) => r.local == null).length} unknown
-            </span>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setReport(undefined);
-                if (selected === "local") filter("all");
-              }}
-            >
-              Remove report
-            </Button>
-          </div>
-        ) : (
-          <Input
-            aria-label="Load local draft counts"
-            type="file"
-            className="max-w-sm cursor-pointer"
-            accept=".json"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              e.target.value = "";
-              try {
-                if (file.size > 100000) throw Error();
-                const parsed = reportSchema.parse(JSON.parse(await file.text()));
-                setReport(parsed);
-                setError(false);
-                update({ release: "local", project: undefined, q: undefined });
-                window.scrollTo(0, 0);
-              } catch {
-                setError(true);
-              }
-            }}
-          />
-        )}
-        {error && (
-          <p role="alert">Invalid report. Choose a JSON file generated by drafts.py.</p>
         )}
       </Panel>
     </>

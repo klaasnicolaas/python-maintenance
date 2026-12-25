@@ -38,7 +38,6 @@ export const params = z.object({
       "unknown",
       "pr",
       "draft",
-      "local",
     ])
     .optional()
     .catch(undefined),

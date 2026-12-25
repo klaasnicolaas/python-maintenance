@@ -17,11 +17,6 @@ test("footer meets the viewport on short pages and follows long content", async 
   await page.goto("releases/");
   await expect(page.locator("h1")).toHaveText("Releases");
   await expect(footer).not.toBeInViewport();
-  const report = page.getByRole("button", { name: "Generate a local report" });
-  await report.click();
-  await expect(page.getByText(/python3 drafts.py/)).toBeVisible();
-  await report.click();
-  await expect(report).toHaveAttribute("aria-expanded", "false");
   await footer.scrollIntoViewIfNeeded();
   const mainBottom = await page
     .locator("main")
@@ -31,7 +26,7 @@ test("footer meets the viewport on short pages and follows long content", async 
   await expect.poll(bottom).toBeLessThan(2);
 });
 
-test("compare published refs and keep release draft counts local", async ({
+test("compare published refs and filter draft PRs without private release imports", async ({
   page,
   request,
 }) => {
@@ -87,13 +82,19 @@ test("compare published refs and keep release draft counts local", async ({
   const pr = { num: 42, title: "Release 2.0", releasePR: true, bot: false, signals };
   first.prs = [pr, { ...pr, num: 43, signals: { ...signals, draft: true } }];
   await page.route("**/data.json", (r) => r.fulfill({ json: d }));
-  await page.goto("releases/");
+  await page.goto("releases/?release=local");
+  await expect(page.getByRole("combobox", { name: "Release status" })).toHaveText(
+    "All packages",
+  );
+  await expect(page.getByText("Private release drafts")).toHaveCount(0);
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
   await expect(page.getByText("No release", { exact: true })).toBeVisible();
   await expect(
     page.locator('[data-slot="badge"]').filter({ hasText: "Up to date" }),
   ).toBeVisible();
   await expect(page.getByText("Unavailable", { exact: true })).toBeVisible();
   await page.getByRole("combobox", { name: "Release status" }).click();
+  await expect(page.getByRole("option", { name: "Local release drafts" })).toHaveCount(0);
   await page.getByRole("option", { name: "Draft release PRs" }).click();
   await page.getByText(first.n, { exact: true }).click();
   await expect(page).toHaveURL(/project=/);
@@ -104,20 +105,6 @@ test("compare published refs and keep release draft counts local", async ({
   );
   await expect(page.getByText(/Draft release PR #43/)).toBeVisible();
   await expect(page.getByText(/Open release PR #42/)).toBeVisible();
-  const report = {
-    warnings: { [`python-${second.n}`]: { duplicates: 1, outdated: 2, unknown: 0 } },
-    generated: d.updated,
-    counts: { [`python-${second.n}`]: 3 },
-  };
-  await page.getByLabel("Load local draft counts").setInputFiles({
-    name: "drafts.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(report)),
-  });
-  await expect(page.getByText("1 duplicate · 2 outdated")).toBeVisible();
-  await expect(page.getByText("3 local drafts", { exact: true })).toBeVisible();
-  await page.reload();
-  await expect(page.getByText("Load a report below to view local drafts.")).toBeVisible();
 });
 
 test("review metadata-only changes and filter by decision", async ({

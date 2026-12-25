@@ -1,24 +1,5 @@
-import { z } from "zod";
 import { distribution } from "./pypi";
 import type { Pack } from "./schema";
-export const reportSchema = z.strictObject({
-  warnings: z
-    .record(
-      z.string().regex(/^python-[a-z0-9-]+$/),
-      z.strictObject({
-        duplicates: z.number().int().nonnegative(),
-        outdated: z.number().int().nonnegative(),
-        unknown: z.number().int().nonnegative(),
-      }),
-    )
-    .optional(),
-  generated: z.iso.datetime({ offset: true }),
-  counts: z.record(
-    z.string().regex(/^python-[a-z0-9-]+$/),
-    z.number().int().nonnegative().nullable(),
-  ),
-});
-export type Report = z.infer<typeof reportSchema>;
 export const filters = {
   all: "All packages",
   publication: "Publication checks",
@@ -33,7 +14,6 @@ export const filters = {
   unknown: "Check comparison",
   pr: "Open release PRs",
   draft: "Draft release PRs",
-  local: "Local release drafts",
 };
 const decisions = {
   recommended: { priority: 0, label: "Recommended" },
@@ -99,10 +79,9 @@ export function guidance(p: Pack) {
   const [, major, minor, patch] = match.map(Number);
   return `Fix ${major}.${minor}.${patch + 1} · Feature ${major}.${minor + 1}.0 · Breaking ${major + 1}.0.0`;
 }
-export function classify(p: Pack, report?: Report) {
+export function classify(p: Pack) {
   const diff = p.comparison;
   const pulls = p.prs.filter((pr) => pr.releasePR);
-  const local = report?.counts[`python-${p.n}`];
   const { status, reason } = decision(p);
   const flags = {
     publication: !!p.publication && p.publication.state !== "Published",
@@ -121,7 +100,6 @@ export function classify(p: Pack, report?: Report) {
       (diff.state === "ahead" && diff.sourceFiles == null),
     pr: pulls.some((pr) => !pr.signals?.draft),
     draft: pulls.some((pr) => pr.signals?.draft),
-    local: (local ?? 0) > 0,
   };
   const { priority, label: decisionLabel } = decisions[status];
   const label = flags.blocked
@@ -134,13 +112,5 @@ export function classify(p: Pack, report?: Report) {
         identical: decisionLabel,
         ahead: flags.unknown && !flags.source ? "Check files" : decisionLabel,
       }[diff.state];
-  const info = report?.warnings?.[`python-${p.n}`];
-  const warnings = [
-    info?.duplicates && `${info.duplicates} duplicate`,
-    info?.outdated && `${info.outdated} outdated`,
-    info?.unknown && `${info.unknown} unverified`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return { p, pulls, flags, label, local, warnings, reason, priority };
+  return { p, pulls, flags, label, reason, priority };
 }

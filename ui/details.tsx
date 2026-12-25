@@ -338,7 +338,7 @@ function Content({ type, item: x }: Detail) {
           ],
           [
             "Releases",
-            "File counts cover src/ only. Commits include maintenance. Check private drafts separately. Publishing is manual.",
+            "File counts cover src/ only. Commits include maintenance. Publishing is manual.",
           ],
           [
             "Dependencies",
