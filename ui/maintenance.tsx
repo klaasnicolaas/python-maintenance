@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Check, ChevronRight, Clock3, Package } from "lucide-react";
+import { Check, Clock3, Package } from "lucide-react";
 import { useMemo } from "react";
 import { type Search, useFilters } from "../src/search";
 import { Badge } from "./badge";
@@ -18,7 +18,7 @@ import {
 } from "./common";
 import { ColumnMenu, DataTable, useDataTable } from "./data-table";
 import { gh, useFleet } from "./model";
-import { Progress } from "./progress";
+import { TemplatePins } from "./template-pins";
 
 export function Maintenance() {
   const { E, prs, titles, closed, opened } = useFleet();
@@ -113,7 +113,7 @@ const columns: ColumnDef<{
   },
 ];
 export function Dependencies() {
-  const { A, deps, sameCodecov, sameMock, data } = useFleet();
+  const { deps } = useFleet();
   const { state, update, q, search } = useFilters();
   const kind = state.kind ?? "all";
   const set = (kind: string) => update({ kind: kind as Search["kind"] });
@@ -139,43 +139,7 @@ export function Dependencies() {
   const table = useDataTable(list, columns, { id: "count", desc: true });
   return (
     <>
-      <section aria-label="Template matches">
-        <h2 className="mb-2 text-sm text-muted-foreground">Template matches</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {(
-            [
-              ["aresponses", data.baseline.aresponses?.replace("==", ""), sameMock],
-              ["Codecov", data.codecov?.[1], sameCodecov],
-            ] as const
-          ).map(([name, value, count]) => (
-            <Button
-              key={name}
-              variant="outline"
-              className="block text-left h-auto p-3 sm:p-4 bg-card rounded-xl"
-              onClick={() =>
-                name === "Codecov" ? open("codecov") : open("dependency", name)
-              }
-            >
-              <span className="flex items-center justify-between font-semibold">
-                {name}
-                <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-              </span>
-              <span className="flex gap-1 items-center justify-between text-xs my-2 text-muted-foreground">
-                <span>{value || "—"}</span>
-                <span>
-                  {count}/{A.length}
-                  <span className="sr-only"> match the template</span>
-                </span>
-              </span>
-              <Progress
-                aria-label={`${name} template matches`}
-                value={(100 * count) / A.length}
-                className={count === A.length ? "h-1.5 [&>div]:bg-(--green)" : "h-1.5"}
-              />
-            </Button>
-          ))}
-        </div>
-      </section>
+      <TemplatePins />
       <Panel
         title={`pyproject.toml · ${list.length}`}
         action={

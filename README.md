@@ -136,3 +136,11 @@ The Downstream filter in Action Center compares verified PyPI versions with the 
 - **Adopted** requires a matching exact pin or resolved version and agreement across mapped files. The action disappears on refresh.
 
 For Home Assistant Core, PR discovery searches package and integration names in open PR titles (up to 20 per term). Other consumers use up to 50 open PRs. PyFleet checks added dependency lines in the first 100 changed files before linking a PR. Large diffs or differently titled Core PRs can be missed. Always check upstream before proposing an update. PyFleet never edits consumer repositories.
+
+## Shared dependencies
+
+[Dependencies](https://klaasnicolaas.github.io/python-maintenance/dependencies/) counts a template pin as matched when all applicable packages agree. Expand Development or GitHub Actions for the template evidence. Differences appear first, grouped by dependency. Links point to the template and package commits captured in the snapshot.
+
+- Development compares the template's `versions.dev` with `dependency-groups.dev`. Python requirements use normalized distribution names, extras, markers and version specifiers. Package-specific tools, runtime requirements and optional dependencies stay outside the shared checks.
+- Actions compares the set of references for each shared action in the corresponding workflow. The reference after `@` is authoritative. Version comments are ignored. The template's conditional Bluesky action is checked only where enabled.
+- PyFleet checks changed lines in the first 100 files of each open Renovate PR for the same package, file and dependency. Follow linked PRs before proposing another update. If patch evidence is incomplete, check open PRs manually. A linked PR is evidence of related work, not confirmation that its target matches the template.

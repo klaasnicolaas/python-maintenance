@@ -7,8 +7,10 @@ import subprocess
 import time
 import tomllib
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 
+import dependency_analysis as analysis
 from downstream import monitor
 from issue_triage import triage
 from publication import check_release
@@ -80,6 +82,19 @@ def repositories(names):
         history(first:40){nodes{oid committedDate messageHeadline statusCheckRollup{state}}}
       }}}
     """
+    if names == [TEMPLATE]:
+        fields += """
+          versions:object(expression:"HEAD:versions.json"){... on Blob{text}}
+          workflows:object(expression:"HEAD:template/.github/workflows"){... on Tree{
+            entries{name object{... on Blob{text}}}
+          }}
+        """
+    else:
+        fields += """
+          workflows:object(expression:"HEAD:.github/workflows"){... on Tree{
+            entries{name object{... on Blob{text}}}
+          }}
+        """
     for start in range(0, len(names), 4):
         group = names[start : start + 4]
         query = (
@@ -360,7 +375,7 @@ def pull_requests(name, row):
     ]
 
 
-def package(entry):
+def package(entry, *, pins):
     name, row = entry
     head = row["defaultBranchRef"]["target"]
     metadata = tomllib.loads(row["project"]["text"])
@@ -406,6 +421,15 @@ def package(entry):
         min=metadata["tool"]["coverage"]["report"]["fail_under"],
         deps=project["dependencies"],
         dev=metadata["dependency-groups"]["dev"],
+        _differences=analysis.compare(
+            pins,
+            metadata["dependency-groups"]["dev"],
+            analysis.workflows(row),
+            row["pullRequests"]["nodes"],
+            lambda num: gh(
+                "api", f"repos/{OWNER}/{name}/pulls/{num}/files?per_page=100"
+            ),
+        ),
         optional=project.get("optional-dependencies", {}),
         history=history,
         codecov=pin(workflow),
@@ -457,15 +481,15 @@ def activity(pages, names):
 def build():
     CACHE.mkdir(exist_ok=True)
     names = inventory()
-    versions = json.loads(public_file(TEMPLATE, "versions.json"))["versions"]
-    baseline = {
-        k.replace("_", "-"): x
-        if t == "main"
-        else "==" + (x if isinstance(x, str) else x["version"])
-        for t in ["main", "dev"]
-        for k, x in versions[t].items()
-    }
-    codecov = pin(public_file(TEMPLATE, "template/.github/workflows/tests.yaml"))
+    _, template = next(repositories([TEMPLATE]))
+    versions = json.loads(template["versions"]["text"])["versions"]
+    files = analysis.workflows(template)
+    pins = analysis.template_pins(versions, files)
+    baseline = {analysis.canonicalize_name(k): v for k, v in versions["main"].items()}
+    baseline.update(
+        {k: str(req)[len(k) :] for k, req in analysis.development(versions).items()}
+    )
+    codecov = pin(files["tests.yaml"])
     pages = json.loads(
         gh(
             "api",
@@ -480,7 +504,7 @@ def build():
         audit["body"].split("<!-- package-audit:v2 ")[1].split(" -->")[0]
     )
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        packs = list(pool.map(package, repositories(names)))
+        packs = list(pool.map(partial(package, pins=pins), repositories(names)))
     enrich(packs, CACHE, OWNER)
     monitor(packs, gh)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
@@ -494,7 +518,6 @@ def build():
         )
     for p in packs:
         p["findings"] = snapshot.get("python-" + p["n"], ["data unavailable"])
-    _, template = next(repositories([TEMPLATE]))
     target = template["defaultBranchRef"]["target"]
     data = dict(
         template=dict(
@@ -508,6 +531,7 @@ def build():
         packs=packs,
         epics=epics,
         baseline=baseline,
+        pins=analysis.grouped(pins, packs),
         codecov=codecov,
         auditDate=audit["updated_at"],
         templateFindings=snapshot.get(TEMPLATE, ["data unavailable"]),
