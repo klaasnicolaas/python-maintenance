@@ -59,6 +59,7 @@ const columns: ColumnDef<Entry>[] = [
     ([id, header]): ColumnDef<Entry> => ({
       id,
       header,
+      meta: { numeric: true },
       sortDescFirst: true,
       sortingFn: "basic",
       accessorFn: (r) => r.stats?.[id as keyof typeof periods] ?? undefined,

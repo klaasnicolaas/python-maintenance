@@ -36,7 +36,7 @@ export function Maintenance() {
         title={`Open pull requests · ${prs.length}`}
         action={<Link href={`${gh}/.github/issues/30`}>GitHub audit</Link>}
       >
-        <Pulls items={prs} />
+        {prs.length ? <Pulls items={prs} /> : null}
       </Panel>
       <Panel
         title={
@@ -103,7 +103,12 @@ const columns: ColumnDef<{
     ),
   },
   { accessorKey: "types", header: "Type", sortDescFirst: false },
-  { accessorKey: "count", header: "Packages", sortDescFirst: true },
+  {
+    accessorKey: "count",
+    meta: { numeric: true },
+    header: "Packages",
+    sortDescFirst: true,
+  },
   {
     id: "requirements",
     header: "Version requirements",

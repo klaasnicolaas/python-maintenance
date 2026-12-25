@@ -133,7 +133,13 @@ export function Overview() {
       `${passed}/${A.length} on target`,
       () => navigate({ to: "/packages/", search: { sort: "cov", desc: false } }),
     ],
-    [GitPullRequest, "Open PRs", prs.length, `${bots} automated`, () => open("pulls")],
+    [
+      GitPullRequest,
+      "Open PRs",
+      prs.length,
+      bots ? `${bots} automated` : null,
+      () => open("pulls"),
+    ],
   ] as const;
   return (
     <>
@@ -169,7 +175,7 @@ export function Overview() {
                   </strong>
                   <span
                     className={
-                      "flex items-center gap-1 font-normal text-xs sm:text-[13px] " +
+                      "flex min-h-4 items-center gap-1 font-normal text-xs sm:text-[13px] " +
                       (good ? "text-(--green)" : "text-muted-foreground")
                     }
                   >

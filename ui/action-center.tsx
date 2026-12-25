@@ -132,13 +132,13 @@ export function ActionCenter() {
                 </p>
                 <Accordion className="col-span-2" type="single" collapsible>
                   <AccordionItem value="next">
-                    <AccordionTrigger className="w-fit flex-none items-center gap-1 py-2 text-primary [&>svg]:translate-y-0">
+                    <AccordionTrigger className="w-fit flex-none gap-1 py-2 text-primary hover:underline sm:min-h-9">
                       Next step
                       {item.runs?.length
                         ? ` · ${item.runs.length} ${item.runs.length === 1 ? "check" : "checks"}`
                         : ""}
                     </AccordionTrigger>
-                    <AccordionContent className="pb-1 space-y-3">
+                    <AccordionContent className="pb-1 space-y-2">
                       <p>{item.next}</p>
                       {item.trend && <Link href={item.trend}>View trend</Link>}
                       {!!item.runs?.length && (

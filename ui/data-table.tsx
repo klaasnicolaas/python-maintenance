@@ -1,4 +1,9 @@
-import type { ColumnDef, ColumnSort, Table as Instance } from "@tanstack/react-table";
+import type {
+  ColumnDef,
+  ColumnSort,
+  Table as Instance,
+  RowData,
+} from "@tanstack/react-table";
 import {
   flexRender,
   getCoreRowModel,
@@ -157,6 +162,12 @@ function Pages<T>({
   );
 }
 
+declare module "@tanstack/react-table" {
+  interface ColumnMeta<TData extends RowData, TValue> {
+    numeric?: boolean;
+  }
+}
+
 export function DataTable<T>({
   table,
   label,
@@ -238,6 +249,9 @@ export function DataTable<T>({
                   const order = column.getIsSorted();
                   return (
                     <TableHead
+                      className={
+                        column.columnDef.meta?.numeric ? "text-right" : undefined
+                      }
                       key={id}
                       aria-sort={
                         order ? (order === "asc" ? "ascending" : "descending") : undefined
@@ -246,7 +260,11 @@ export function DataTable<T>({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="px-0 has-[>svg]:px-0"
+                        className={
+                          column.columnDef.meta?.numeric
+                            ? "flex-row-reverse px-0 has-[>svg]:px-0"
+                            : "px-0 has-[>svg]:px-0"
+                        }
                         onClick={column.getToggleSortingHandler()}
                       >
                         {column.columnDef.header as string}
@@ -272,7 +290,12 @@ export function DataTable<T>({
                 onClick={() => onOpen(row.original)}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
+                  <TableCell
+                    key={cell.id}
+                    className={
+                      cell.column.columnDef.meta?.numeric ? "text-right" : undefined
+                    }
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
