@@ -53,7 +53,17 @@ export const params = z.object({
     .optional()
     .catch(undefined),
   category: z
-    .enum(["all", "pr", "issue", "downstream", "publication", "ci", "coverage", "audit"])
+    .enum([
+      "all",
+      "pr",
+      "issue",
+      "downstream",
+      "publication",
+      "ci",
+      "coverage",
+      "regression",
+      "audit",
+    ])
     .optional()
     .catch(undefined),
   priority: z.enum(["all", "fix", "review", "watch"]).optional().catch(undefined),

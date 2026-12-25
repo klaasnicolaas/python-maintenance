@@ -13,6 +13,7 @@ class HistoryTests(unittest.TestCase):
         self.pack = dict(
             repositoryId="R_123",
             n="demo",
+            py=">=3.13",
             cov=None,
             tests=0,
             stars=0,
@@ -28,6 +29,7 @@ class HistoryTests(unittest.TestCase):
         rows = rollup(past, self.pack, self.today)
         self.assertEqual(list(rows), ["2025-12-25", "2026-12-24"])
         last = rows["2026-12-24"]
+        self.assertEqual(last["python"], ">=3.13")
         self.assertIsNone(last["coverage"])
         self.assertEqual(last["tests"], 0)
         self.assertNotIn("prs", last)
