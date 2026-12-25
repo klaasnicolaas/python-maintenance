@@ -16,7 +16,7 @@
   },
   "brussel": {
     "fingerprint": "afab49cbd098f7d3b8aab7decf7d2eea70daeca2b0343c9d0379b2c0a878b4ce",
-    "status": "review",
+    "status": "maintenance",
     "reason": "Version lookup and internal cleanup."
   },
   "dresden": {
@@ -71,7 +71,7 @@
   },
   "muenster": {
     "fingerprint": "4b98407889a84fe2aae4398f2c487d62de1a7bda2b99cbda3f01e19d68e65983",
-    "status": "review",
+    "status": "maintenance",
     "reason": "Coordinate casts and internal cleanup."
   },
   "namur": {
@@ -106,8 +106,8 @@
   },
   "p1monitor": {
     "fingerprint": "f4be0b4bea67a88d5e04afd9c4839fd05bca5b7ebd902c6040d53d3c5709941d",
-    "status": "review",
-    "reason": "Check string output after the StrEnum migration."
+    "status": "maintenance",
+    "reason": "StrEnum changes str() output. Home Assistant still reports low and high."
   },
   "powerfox": {
     "fingerprint": "dc2e23d915941db314d540e55a3de545951bbcaad169634ec0adb42eb2b0fa74",
@@ -131,7 +131,7 @@
   },
   "zurich": {
     "fingerprint": "4cc3deef66e13f96e1aa46fb4257b7df33d8406d453bc07b1f39a441df4580e9",
-    "status": "review",
+    "status": "maintenance",
     "reason": "Version lookup and internal cleanup."
   }
 }
