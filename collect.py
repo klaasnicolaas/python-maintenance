@@ -9,6 +9,7 @@ import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from issue_triage import triage
 from registry import enrich
 from release_audit import audit_package
 
@@ -57,7 +58,13 @@ def repositories(names):
     fields = """
       id nameWithOwner visibility isArchived stargazerCount
       latestRelease{tagName publishedAt tagCommit{oid}}
-      issues(states:OPEN){totalCount}
+      issues(states:OPEN,first:100,orderBy:{field:UPDATED_AT,direction:DESC}){
+        totalCount pageInfo{hasNextPage} nodes{
+          number title author{__typename} authorAssociation
+          labels(first:25){pageInfo{hasNextPage} nodes{name}}
+          comments(last:30){pageInfo{hasPreviousPage} nodes{author{__typename} authorAssociation}}
+        }
+      }
       pullRequests(states:OPEN,first:100){pageInfo{hasNextPage} nodes{
         number title author{login} headRefName labels(first:50){nodes{name}} isDraft headRefOid mergeStateStatus reviewDecision
         reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}
@@ -381,6 +388,7 @@ def package(entry):
         desc=project.get("description", ""),
         stars=row["stargazerCount"],
         issues=row["issues"]["totalCount"],
+        triage=triage(row["issues"]),
         comparison=compare_release(name, release, head["oid"], metadata),
         drafter=drafter(name, head),
         release=release.get("tagName", ""),
@@ -486,6 +494,7 @@ def build():
     data = dict(
         template=dict(
             prs=pull_requests(TEMPLATE, template),
+            triage=triage(template["issues"]),
             sha=target["oid"],
             checks=(target["history"]["nodes"][0]["statusCheckRollup"] or {}).get(
                 "state", "UNKNOWN"

@@ -40,7 +40,32 @@ const registry = z.discriminatedUnion("status", [
       .optional(),
   }),
 ]);
+const triage = z
+  .object({
+    items: z
+      .object({
+        num: z.number().int().positive(),
+        title: str,
+        kind: z.enum([
+          "bug",
+          "active",
+          "urgent",
+          "first",
+          "followup",
+          "review",
+          "unknown",
+          "waiting",
+          "feature",
+          "backlog",
+          "answered",
+        ]),
+      })
+      .array(),
+    partial: z.boolean(),
+  })
+  .optional();
 const pack = z.object({
+  triage,
   pypi: registry.optional().catch(undefined),
   repositoryId: z.string().regex(/^[a-zA-Z0-9_=-]+$/),
   n: str,
@@ -101,7 +126,7 @@ export const snapshot = z.object({
   baseline: z.record(str, str),
   codecov: pin,
   templateFindings: strings,
-  template: z.object({ prs: pulls, sha: str, checks: str }).optional(),
+  template: z.object({ prs: pulls, sha: str, checks: str, triage }).optional(),
   packs: pack.array().min(1),
   epics: epic.array(),
 });

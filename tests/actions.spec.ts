@@ -6,6 +6,7 @@ test("group PR blockers and keep the action URL shareable", async ({ page, reque
   const d = snapshot.parse(await (await request.get("data.json")).json());
   const p = d.packs[0];
   d.packs = [p];
+  p.triage = undefined;
   d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
   d.templateFindings = [];
   p.history[0][2] = "SUCCESS";
@@ -64,6 +65,7 @@ test("distinguish missing measurements, failed CI, low coverage and incomplete P
   const d = snapshot.parse(await (await request.get("data.json")).json());
   const p = d.packs[0];
   d.packs = [p];
+  p.triage = undefined;
   d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
   d.templateFindings = [];
   p.findings = [];
@@ -88,6 +90,7 @@ test("expired approvals preserve workflow links and separate real failures", asy
   const d = snapshot.parse(await (await request.get("data.json")).json());
   const p = d.packs[0];
   d.packs = [p];
+  p.triage = undefined;
   const signals = {
     draft: false,
     merge: "BLOCKED",
@@ -117,4 +120,54 @@ test("expired approvals preserve workflow links and separate real failures", asy
   );
   expect(row?.reason).toContain("1 failed workflow");
   expect(row?.reason).toContain("1 likely expired approval");
+});
+
+test("filter public issues and preserve links across refresh", async ({
+  page,
+  request,
+}) => {
+  const d = snapshot.parse(await (await request.get("data.json")).json());
+  const p = d.packs[0];
+  d.packs = [p];
+  p.triage = {
+    items: [
+      { num: 42, title: "Meter timeout", kind: "bug" },
+      { num: 43, title: "Support request", kind: "first" },
+      { num: 44, title: "Idea", kind: "feature" },
+    ],
+    partial: false,
+  };
+  d.template = {
+    sha: "abc",
+    checks: "SUCCESS",
+    prs: [],
+    triage: {
+      items: [{ num: 7, title: "More details", kind: "waiting" }],
+      partial: true,
+    },
+  };
+  await page.route("**/data.json", (r) => r.fulfill({ json: d }));
+  await page.goto("actions/");
+  await page.getByRole("combobox", { name: "Action type" }).click();
+  await page.getByRole("option", { name: "Issues", exact: true }).click();
+  await expect(page).toHaveURL(/category=issue/);
+  await page.reload();
+  await expect(page.getByRole("article")).toHaveCount(5);
+  const row = (title: string) => page.getByRole("article").filter({ hasText: title });
+  await expect(row("Meter timeout")).toContainText("Needs attention");
+  await expect(row("Meter timeout").getByRole("link")).toHaveAttribute(
+    "href",
+    `https://github.com/klaasnicolaas/python-${p.n}/issues/42`,
+  );
+  await expect(row("Support request")).toContainText("First response needed");
+  await expect(row("More details").getByRole("link")).toHaveAttribute(
+    "href",
+    "https://github.com/klaasnicolaas/pypackage-template/issues/7",
+  );
+  await expect(page.getByText("Partial issue list")).toBeVisible();
+  await page.getByRole("button", { name: /Monitor/ }).click();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await page.getByRole("searchbox").fill("#44");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("Feature request");
 });
