@@ -66,6 +66,19 @@ const triage = z
   .optional();
 const pack = z.object({
   triage,
+  consumers: z
+    .array(
+      z.object({
+        repo: str,
+        path: str,
+        state: z.enum(["Adopted", "Unsupported", "Outdated", "Unknown"]),
+        version: str.optional(),
+        requires: str.optional(),
+        partial: z.boolean().optional(),
+        prs: z.array(z.object({ num: num.int().positive(), status: strings })),
+      }),
+    )
+    .optional(),
   pypi: registry.optional().catch(undefined),
   repositoryId: z.string().regex(/^[a-zA-Z0-9_=-]+$/),
   n: str,

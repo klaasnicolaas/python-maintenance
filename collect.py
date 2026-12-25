@@ -9,6 +9,7 @@ import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from downstream import monitor
 from issue_triage import triage
 from registry import enrich
 from release_audit import audit_package
@@ -479,6 +480,7 @@ def build():
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         packs = list(pool.map(package, repositories(names)))
     enrich(packs, CACHE, OWNER)
+    monitor(packs, gh)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda p: audit_package(p, gh, OWNER), packs))
     measured = sum(p["cov"] is not None for p in packs)

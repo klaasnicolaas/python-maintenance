@@ -59,6 +59,38 @@ function PackageDetails({ p }: { p: Pack }) {
           </AccordionItem>
         </Accordion>
       )}
+      {!!p.consumers?.length && (
+        <Accordion type="single" collapsible>
+          <AccordionItem value="consumers">
+            <AccordionTrigger className="py-2">
+              Downstream · {p.consumers.filter((c) => c.state === "Adopted").length}/
+              {p.consumers.length} adopted
+            </AccordionTrigger>
+            <AccordionContent className="space-y-3">
+              {p.consumers.map((c) => (
+                <div
+                  key={c.repo}
+                  className="flex flex-wrap gap-2 items-center text-xs wrap-anywhere"
+                >
+                  <Link href={`https://github.com/${c.repo}/blob/HEAD/${c.path}`}>
+                    {c.repo}
+                  </Link>
+                  <Badge variant="outline">{c.state}</Badge>
+                  {c.version ?? "?"} · {c.requires ?? "?"}
+                  {c.prs.map((pr) => (
+                    <Link
+                      key={pr.num}
+                      href={`https://github.com/${c.repo}/pull/${pr.num}`}
+                    >
+                      #{pr.num} · {pr.status.join(" · ")}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      )}
       <div className="grid grid-cols-2 gap-3">
         {[
           ["Coverage", pct(p.cov), `Minimum ${p.min}%`],
