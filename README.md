@@ -93,7 +93,7 @@ CI retains quality reports for seven days. Scheduled refreshes run browser check
 
 [Releases](https://klaasnicolaas.github.io/python-maintenance/releases/) compares the commit behind each latest published GitHub release with a fixed default branch head. Open a package to compare commits, Python requirements, dependencies and changed files. For packages ahead of their tag, PyFleet checks a single verified PyPI wheel against the Git tree at the recorded commit. It checks the download digest and reads the archive in memory without importing package code.
 
-The four cards count packages once. Failed branch checks block a recommendation. Missing evidence, incomplete comparisons and unreviewed changes require review. Matching tags appear under maintenance. The source and release PR filters remain available in the dropdown.
+The five cards count packages once. Failed branch checks block a recommendation. Missing evidence, incomplete comparisons and unreviewed changes require review. Up to date means the default branch and the latest release tag point to the same commit. Maintenance only covers reviewed changes since that tag. The source and release PR filters remain available in the dropdown.
 
 After reviewing the diff, update the package entry in `release_reviews.json` with the `audit.fingerprint` from the generated `public/data.json`, a short English reason and a status (`recommended`, `blocked`, `review` or `maintenance`). The decision expires when the release commit, wheel digest, source files, Python requirement or runtime dependencies change. Documentation and CI edits alone preserve it.
 

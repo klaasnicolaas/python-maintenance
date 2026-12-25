@@ -79,7 +79,9 @@ test("compare published refs and keep release draft counts local", async ({
   await page.route("**/data.json", (r) => r.fulfill({ json: d }));
   await page.goto("releases/");
   await expect(page.getByText("No release", { exact: true })).toBeVisible();
-  await expect(page.getByText("Up to date", { exact: true })).toBeVisible();
+  await expect(
+    page.locator('[data-slot="badge"]').filter({ hasText: "Up to date" }),
+  ).toBeVisible();
   await expect(page.getByText("Unavailable", { exact: true })).toBeVisible();
   await page.getByRole("combobox", { name: "Release status" }).click();
   await page.getByRole("option", { name: "Draft release PRs" }).click();
@@ -108,6 +110,16 @@ test("review metadata-only changes and filter by decision", async ({
   request,
 }, info) => {
   const d = snapshot.parse(await (await request.get("data.json")).json());
+  const current = d.packs[4];
+  current.comparison = {
+    state: "identical",
+    base: "def",
+    head: "def",
+    partial: false,
+    sourceFiles: 0,
+    ahead: 0,
+    commits: [],
+  };
   d.packs = d.packs.slice(0, 4);
   for (const [index, p] of d.packs.entries()) {
     p.comparison = {
@@ -130,6 +142,7 @@ test("review metadata-only changes and filter by decision", async ({
       status: (["recommended", "recommended", undefined, "maintenance"] as const)[index],
     };
   }
+  d.packs.push(current);
   d.packs[1].history[0][2] = "FAILURE";
   await page.route("**/data.json", (r) => r.fulfill({ json: d }));
   await page.goto("releases/");
@@ -138,6 +151,7 @@ test("review metadata-only changes and filter by decision", async ({
     "Release blocked",
     "Review changes",
     "Maintenance only",
+    "Up to date",
   ]) {
     await expect(page.getByRole("button", { name: `${name} 1` })).toBeVisible();
   }
@@ -150,6 +164,12 @@ test("review metadata-only changes and filter by decision", async ({
       .analyze();
     expect(result.violations).toEqual([]);
   }
+  await page.getByRole("button", { name: "Up to date 1" }).click();
+  await expect(page.getByText(current.n, { exact: true })).toBeVisible();
+  await expect(page.getByText(d.packs[3].n, { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Maintenance only 1" }).click();
+  await expect(page.getByText(d.packs[3].n, { exact: true })).toBeVisible();
+  await expect(page.getByText(current.n, { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /Release recommended/ }).click();
   await expect(page).toHaveURL(/release=recommended/);
   await page.getByText(d.packs[0].n, { exact: true }).click();
