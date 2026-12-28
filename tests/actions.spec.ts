@@ -105,6 +105,8 @@ test("expired approvals preserve workflow links and separate real failures", asy
   p.regressions = [];
   p.publication = undefined;
   p.triage = undefined;
+  d.template = { sha: "abc", checks: "SUCCESS", prs: [] };
+  d.templateFindings = [];
   const signals = {
     draft: false,
     merge: "BLOCKED",
