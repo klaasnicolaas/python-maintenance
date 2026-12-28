@@ -105,7 +105,7 @@
  "2026-12-28": {
   "python": ">=3.13",
   "coverage": 100,
-  "tests": 66,
+  "tests": 64,
   "ci": "SUCCESS",
   "stars": 2,
   "dependencies": [
@@ -119,7 +119,7 @@
    "dev: pytest-cov==7.1.0",
    "dev: pytest==9.2.0",
    "dev: ruff==0.17.8",
-   "dev: syrupy==7.0.4",
+   "dev: syrupy==8.0.1",
    "dev: ty==1.5.0",
    "dev: yamllint==1.38.0",
    "dev: zizmor==1.33.1",
