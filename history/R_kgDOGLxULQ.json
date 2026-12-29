@@ -182,7 +182,7 @@
    "dev: pytest==9.2.0",
    "dev: rich",
    "dev: ruff==0.17.8",
-   "dev: syrupy==7.0.4",
+   "dev: syrupy==8.0.2",
    "dev: ty==1.5.0",
    "dev: typer",
    "dev: yamllint==1.38.0",
