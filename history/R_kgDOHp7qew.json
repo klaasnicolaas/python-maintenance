@@ -151,7 +151,7 @@
  "2026-12-30": {
   "python": ">=3.13",
   "coverage": 100,
-  "tests": 56,
+  "tests": 57,
   "ci": "SUCCESS",
   "stars": 1,
   "dependencies": [
